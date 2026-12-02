@@ -15,15 +15,15 @@ internal struct TetrominoPreview: View {
 
   internal var body: some View {
     GeometryReader { geometry in
-      let blockSize = min(
+      let blockSize: CGFloat = min(
         geometry.size.width / CGFloat(columns), geometry.size.height / CGFloat(rows))
-      let boardWidth = blockSize * CGFloat(columns)
-      let boardHeight = blockSize * CGFloat(rows)
+      let boardWidth: CGFloat = blockSize * CGFloat(columns)
+      let boardHeight: CGFloat = blockSize * CGFloat(rows)
 
       ZStack {
         if let shape = tetromino?.shape, let color = tetromino?.color.value {
-          let xOffset = (boardWidth - CGFloat(shape[0].count) * blockSize) / 2
-          let yOffset = (boardHeight - CGFloat(shape.count) * blockSize) / 2
+          let xOffset: CGFloat = (boardWidth - CGFloat(shape[0].count) * blockSize) / 2
+          let yOffset: CGFloat = (boardHeight - CGFloat(shape.count) * blockSize) / 2
 
           ForEach(0..<shape.count, id: \.self) { row in
             ForEach(0..<shape[row].count, id: \.self) { column in

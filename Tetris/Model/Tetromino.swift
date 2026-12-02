@@ -12,7 +12,7 @@ import SwiftUI
 /// A Tetromino has a specific shape, color, position on the game board, and can be rotated.
 internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
   /// A unique identifier for each Tetromino instance.
-  internal var id = UUID()
+  internal var id: UUID = UUID()
   /// The 2D array representing the Tetromino's shape, where `true` indicates a block is present.
   internal var shape: [[Bool]]
   /// The color of the Tetromino.
@@ -34,8 +34,8 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
     return !shape.enumerated().contains { rowIndex, row in
       row.enumerated().contains { columnIndex, block in
         guard block else { return false }
-        let boardX = position.column + columnIndex
-        let boardY = position.row + rowIndex
+        let boardX: Int = position.column + columnIndex
+        let boardY: Int = position.row + rowIndex
         guard let cell = gameBoard[safeRow: boardY, safeColumn: boardX] else { return true }
         return cell.isFilled
       }
@@ -49,9 +49,9 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
   ///
   /// - Parameter gameBoard: A 2D array representing the game board to check for fit during rotation.
   internal mutating func rotate(gameBoard: [[GameCell]]) {
-    let clockwiseRotationState = (rotationState + 1) % rotations.count
-    let clockwiseShape = rotations[clockwiseRotationState]
-    let clockwiseTestPositions = wallKickData[rotationState].map {
+    let clockwiseRotationState: Int = (rotationState + 1) % rotations.count
+    let clockwiseShape: [[Bool]] = rotations[clockwiseRotationState]
+    let clockwiseTestPositions: [Position] = wallKickData[rotationState].map {
       Position(row: position.row + $0.row, column: position.column + $0.column)
     }
     if let validClockwisePosition = clockwiseTestPositions.first(where: {
@@ -67,9 +67,10 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
       return
     }
 
-    let counterClockwiseRotationState = (rotationState - 1 + rotations.count) % rotations.count
-    let counterClockwiseShape = rotations[counterClockwiseRotationState]
-    let counterClockwiseTestPositions = wallKickData[counterClockwiseRotationState].map {
+    let counterClockwiseRotationState: Int = (rotationState - 1 + rotations.count) % rotations.count
+    let counterClockwiseShape: [[Bool]] = rotations[counterClockwiseRotationState]
+    let counterClockwiseTestPositions: [Position] = wallKickData[counterClockwiseRotationState].map
+    {
       Position(row: position.row - $0.row, column: position.column - $0.column)
     }
 

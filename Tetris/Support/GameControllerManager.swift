@@ -47,12 +47,12 @@ internal class GameControllerManager {
 
   private func configure(controller: GCController) {
     controller.extendedGamepad?.valueChangedHandler = { [weak self] gamepad, _ in
-      let menuPressed = gamepad.buttonMenu.isPressed
-      let bPressed = gamepad.buttonB.isPressed
-      let xPressed = gamepad.buttonX.isPressed
-      let aPressed = gamepad.buttonA.isPressed
-      let xAxis = gamepad.leftThumbstick.xAxis.value
-      let yAxis = gamepad.leftThumbstick.yAxis.value
+      let menuPressed: Bool = gamepad.buttonMenu.isPressed
+      let bPressed: Bool = gamepad.buttonB.isPressed
+      let xPressed: Bool = gamepad.buttonX.isPressed
+      let aPressed: Bool = gamepad.buttonA.isPressed
+      let xAxis: Float = gamepad.leftThumbstick.xAxis.value
+      let yAxis: Float = gamepad.leftThumbstick.yAxis.value
       Task { @MainActor [weak self] in
         guard let self else { return }
         self.processInput(

@@ -18,7 +18,7 @@ internal struct CustomColor: Codable, Equatable, Sendable {
   }
 
   internal init(from color: Color) {
-    let resolved = color.resolve(in: EnvironmentValues())
+    let resolved: Color.Resolved = color.resolve(in: EnvironmentValues())
     self.red = Double(resolved.red)
     self.green = Double(resolved.green)
     self.blue = Double(resolved.blue)

@@ -18,21 +18,21 @@ internal struct ModelTests {
   @Suite("Position")
   internal struct PositionTests {
     @Test internal func equality() {
-      let a = Position(row: 3, column: 7)
-      let b = Position(row: 3, column: 7)
+      let a: Position = Position(row: 3, column: 7)
+      let b: Position = Position(row: 3, column: 7)
       #expect(a == b)
     }
 
     @Test internal func inequality() {
-      let a = Position(row: 3, column: 7)
-      let b = Position(row: 4, column: 7)
+      let a: Position = Position(row: 3, column: 7)
+      let b: Position = Position(row: 4, column: 7)
       #expect(a != b)
     }
 
     @Test internal func codableRoundTrip() throws {
-      let original = Position(row: 5, column: 9)
-      let data = try JSONEncoder().encode(original)
-      let decoded = try JSONDecoder().decode(Position.self, from: data)
+      let original: Position = Position(row: 5, column: 9)
+      let data: Data = try JSONEncoder().encode(original)
+      let decoded: Position = try JSONDecoder().decode(Position.self, from: data)
       #expect(original == decoded)
     }
   }
@@ -42,28 +42,28 @@ internal struct ModelTests {
   @Suite("GameCell")
   internal struct GameCellTests {
     @Test internal func defaultIsNotFilled() {
-      let cell = GameCell()
+      let cell: GameCell = GameCell()
       #expect(cell.isFilled == false)
       #expect(cell.color == nil)
     }
 
     @Test internal func filledCellRetainsColor() {
-      let color = CustomColor(from: .red)
-      let cell = GameCell(isFilled: true, color: color)
+      let color: CustomColor = CustomColor(from: .red)
+      let cell: GameCell = GameCell(isFilled: true, color: color)
       #expect(cell.isFilled == true)
       #expect(cell.color == color)
     }
 
     @Test internal func equality() {
-      let a = GameCell(isFilled: true, color: CustomColor(from: .blue))
-      let b = GameCell(isFilled: true, color: CustomColor(from: .blue))
+      let a: GameCell = GameCell(isFilled: true, color: CustomColor(from: .blue))
+      let b: GameCell = GameCell(isFilled: true, color: CustomColor(from: .blue))
       #expect(a == b)
     }
 
     @Test internal func codableRoundTrip() throws {
-      let original = GameCell(isFilled: true, color: CustomColor(from: .green))
-      let data = try JSONEncoder().encode(original)
-      let decoded = try JSONDecoder().decode(GameCell.self, from: data)
+      let original: GameCell = GameCell(isFilled: true, color: CustomColor(from: .green))
+      let data: Data = try JSONEncoder().encode(original)
+      let decoded: GameCell = try JSONDecoder().decode(GameCell.self, from: data)
       #expect(original == decoded)
     }
   }
@@ -73,14 +73,14 @@ internal struct ModelTests {
   @Suite("CustomColor")
   internal struct CustomColorTests {
     @Test internal func codableRoundTrip() throws {
-      let original = CustomColor(from: .cyan)
-      let data = try JSONEncoder().encode(original)
-      let decoded = try JSONDecoder().decode(CustomColor.self, from: data)
+      let original: CustomColor = CustomColor(from: .cyan)
+      let data: Data = try JSONEncoder().encode(original)
+      let decoded: CustomColor = try JSONDecoder().decode(CustomColor.self, from: data)
       #expect(original == decoded)
     }
 
     @Test internal func storesRGBComponents() {
-      let color = CustomColor(from: Color(red: 1.0, green: 0.0, blue: 0.0))
+      let color: CustomColor = CustomColor(from: Color(red: 1.0, green: 0.0, blue: 0.0))
       #expect(color.red > 0.9)
       #expect(color.green < 0.1)
       #expect(color.blue < 0.1)
@@ -88,20 +88,20 @@ internal struct ModelTests {
     }
 
     @Test internal func equality() {
-      let a = CustomColor(from: .purple)
-      let b = CustomColor(from: .purple)
+      let a: CustomColor = CustomColor(from: .purple)
+      let b: CustomColor = CustomColor(from: .purple)
       #expect(a == b)
     }
 
     @Test internal func inequality() {
-      let a = CustomColor(from: .red)
-      let b = CustomColor(from: .blue)
+      let a: CustomColor = CustomColor(from: .red)
+      let b: CustomColor = CustomColor(from: .blue)
       #expect(a != b)
     }
 
     @Test internal func valueReturnsColor() {
-      let custom = CustomColor(from: .orange)
-      let _ = custom.value  // Should not crash
+      let custom: CustomColor = CustomColor(from: .orange)
+      _ = custom.value  // Should not crash
     }
   }
 
@@ -111,8 +111,8 @@ internal struct ModelTests {
   internal struct GameStateTests {
     @Test(arguments: [GameState.playing, .paused, .gameOver])
     internal func codableRoundTrip(state: GameState) throws {
-      let data = try JSONEncoder().encode(state)
-      let decoded = try JSONDecoder().decode(GameState.self, from: data)
+      let data: Data = try JSONEncoder().encode(state)
+      let decoded: GameState = try JSONDecoder().decode(GameState.self, from: data)
       #expect(state == decoded)
     }
   }
@@ -127,7 +127,7 @@ internal struct ModelTests {
         repeating: Array(repeating: GameCell(), count: 10),
         count: 20
       )
-      let original = GameSession(
+      let original: GameSession = GameSession(
         gameBoard: board,
         score: 500,
         level: 2,
@@ -139,8 +139,8 @@ internal struct ModelTests {
         canHoldTetromino: true
       )
 
-      let data = try JSONEncoder().encode(original)
-      let decoded = try JSONDecoder().decode(GameSession.self, from: data)
+      let data: Data = try JSONEncoder().encode(original)
+      let decoded: GameSession = try JSONDecoder().decode(GameSession.self, from: data)
 
       #expect(decoded.score == 500)
       #expect(decoded.level == 2)
@@ -153,8 +153,8 @@ internal struct ModelTests {
         repeating: Array(repeating: GameCell(), count: 10),
         count: 20
       )
-      let held = TetrominoFactory.generate()
-      let original = GameSession(
+      let held: Tetromino = TetrominoFactory.generate()
+      let original: GameSession = GameSession(
         gameBoard: board,
         score: 1200,
         level: 3,
@@ -166,8 +166,8 @@ internal struct ModelTests {
         canHoldTetromino: false
       )
 
-      let data = try JSONEncoder().encode(original)
-      let decoded = try JSONDecoder().decode(GameSession.self, from: data)
+      let data: Data = try JSONEncoder().encode(original)
+      let decoded: GameSession = try JSONDecoder().decode(GameSession.self, from: data)
 
       #expect(decoded.score == 1200)
       #expect(decoded.level == 3)

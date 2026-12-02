@@ -16,8 +16,8 @@ internal struct GameBoardView: View {
 
   internal var body: some View {
     GeometryReader { geometry in
-      let blockSize = calculateBlockSize(from: geometry.size)
-      let boardDimensions = calculateBoardDimensions(blockSize: blockSize)
+      let blockSize: CGFloat = calculateBlockSize(from: geometry.size)
+      let boardDimensions: CGSize = calculateBoardDimensions(blockSize: blockSize)
       ZStack {
         GridLinesView(
           columns: columns, rows: rows, blockSize: blockSize, boardWidth: boardDimensions.width,
@@ -39,10 +39,10 @@ internal struct GameBoardView: View {
         }
 
         // Ghost piece
-        let ghostCells = gameManager.ghostCells()
-        let ghostColor = gameManager.currentTetromino.color.value
+        let ghostCells: [(row: Int, col: Int)] = gameManager.ghostCells()
+        let ghostColor: Color = gameManager.currentTetromino.color.value
         ForEach(0..<ghostCells.count, id: \.self) { index in
-          let cell = ghostCells[index]
+          let cell: (row: Int, col: Int) = ghostCells[index]
           RoundedRectangle(cornerRadius: 3)
             .stroke(ghostColor.opacity(0.5), lineWidth: 1.5)
             .frame(width: blockSize - 1, height: blockSize - 1)
@@ -51,12 +51,12 @@ internal struct GameBoardView: View {
               y: blockSize * CGFloat(cell.row) + blockSize / 2)
         }
 
-        let tetromino = gameManager.currentTetromino
+        let tetromino: Tetromino = gameManager.currentTetromino
         ForEach(0..<tetromino.shape.count, id: \.self) { row in
           ForEach(0..<tetromino.shape[row].count, id: \.self) { column in
             if tetromino.shape[row][column] {
-              let tetrominoColumn = CGFloat(tetromino.position.column + column)
-              let tetrominoRow = CGFloat(tetromino.position.row + row)
+              let tetrominoColumn: CGFloat = CGFloat(tetromino.position.column + column)
+              let tetrominoRow: CGFloat = CGFloat(tetromino.position.row + row)
 
               if tetrominoColumn >= 0, tetrominoColumn < CGFloat(columns), tetrominoRow >= 0,
                 tetrominoRow < CGFloat(rows)
@@ -98,12 +98,12 @@ internal struct GridLinesView: View {
   internal var body: some View {
     Path { path in
       for column in 1..<columns {
-        let x = blockSize * CGFloat(column)
+        let x: CGFloat = blockSize * CGFloat(column)
         path.move(to: CGPoint(x: x, y: 0))
         path.addLine(to: CGPoint(x: x, y: boardHeight))
       }
       for row in 1..<rows {
-        let y = blockSize * CGFloat(row)
+        let y: CGFloat = blockSize * CGFloat(row)
         path.move(to: CGPoint(x: 0, y: y))
         path.addLine(to: CGPoint(x: boardWidth, y: y))
       }

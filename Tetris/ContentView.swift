@@ -8,7 +8,7 @@
 import SwiftUI
 
 internal struct ContentView: View {
-  @State internal var gameManager = GameManager()
+  @State internal var gameManager: GameManager = GameManager()
   @AppStorage("highScore") private var highScore: Int = 0
   @State private var dragCellOffset: Int = 0
   @State private var dragRowOffset: Int = 0
@@ -72,8 +72,8 @@ internal struct ContentView: View {
             .gesture(
               DragGesture(minimumDistance: 3)
                 .onChanged { gesture in
-                  let newColOffset = Int(gesture.translation.width / cellWidth)
-                  let colDelta = newColOffset - dragCellOffset
+                  let newColOffset: Int = Int(gesture.translation.width / cellWidth)
+                  let colDelta: Int = newColOffset - dragCellOffset
                   if colDelta != 0 {
                     let action: PlayerAction = colDelta > 0 ? .moveRight : .moveLeft
                     for _ in 0..<abs(colDelta) {
@@ -83,28 +83,32 @@ internal struct ContentView: View {
                   }
 
                   // Fractional offset within the current cell for smooth visual tracking
-                  let fractional = gesture.translation.width - CGFloat(dragCellOffset) * cellWidth
-                  let clamped = max(-cellWidth * 0.5, min(cellWidth * 0.5, fractional))
+                  let fractional: CGFloat =
+                    gesture.translation.width - CGFloat(dragCellOffset) * cellWidth
+                  let clamped: CGFloat = max(-cellWidth * 0.5, min(cellWidth * 0.5, fractional))
 
                   // Clamp further so the piece doesn't visually leave the board
-                  let tetromino = gameManager.currentTetromino
-                  let leftmostCol = tetromino.shape.enumerated().reduce(Int.max) { result, row in
-                    let minInRow =
+                  let tetromino: Tetromino = gameManager.currentTetromino
+                  let leftmostCol: Int = tetromino.shape.enumerated().reduce(Int.max) {
+                    result, row in
+                    let minInRow: Int =
                       row.element.enumerated().filter(\.element).map(\.offset).min() ?? Int.max
                     return min(result, minInRow)
                   }
-                  let rightmostCol = tetromino.shape.enumerated().reduce(Int.min) { result, row in
-                    let maxInRow =
+                  let rightmostCol: Int = tetromino.shape.enumerated().reduce(Int.min) {
+                    result, row in
+                    let maxInRow: Int =
                       row.element.enumerated().filter(\.element).map(\.offset).max() ?? Int.min
                     return max(result, maxInRow)
                   }
-                  let leftPixelMargin = CGFloat(tetromino.position.column + leftmostCol) * cellWidth
-                  let rightPixelMargin =
+                  let leftPixelMargin: CGFloat =
+                    CGFloat(tetromino.position.column + leftmostCol) * cellWidth
+                  let rightPixelMargin: CGFloat =
                     (CGFloat(10 - 1 - (tetromino.position.column + rightmostCol))) * cellWidth
                   horizontalDragOffset = max(-leftPixelMargin, min(rightPixelMargin, clamped))
 
-                  let newRowOffset = max(0, Int(gesture.translation.height / cellWidth))
-                  let rowDelta = newRowOffset - dragRowOffset
+                  let newRowOffset: Int = max(0, Int(gesture.translation.height / cellWidth))
+                  let rowDelta: Int = newRowOffset - dragRowOffset
                   if rowDelta > 0 {
                     for _ in 0..<rowDelta {
                       gameManager.softDrop()

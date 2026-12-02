@@ -50,9 +50,9 @@ internal class GameManager {
 
   // MARK: - Spawn Position
   private func spawnPositionFor(_ tetromino: Tetromino) -> Position {
-    let width = tetromino.shape.first?.count ?? 4
-    let spawnColumn = max(0, (columns - width) / 2)
-    let spawnRow = 0
+    let width: Int = tetromino.shape.first?.count ?? 4
+    let spawnColumn: Int = max(0, (columns - width) / 2)
+    let spawnRow: Int = 0
     return Position(row: spawnRow, column: spawnColumn)
   }
 
@@ -89,7 +89,7 @@ internal class GameManager {
   }
 
   private func saveGameSession() {
-    let gameSession = GameSession(
+    let gameSession: GameSession = GameSession(
       gameBoard: gameBoard, score: score, level: level, currentTetromino: currentTetromino,
       nextTetrominos: nextTetrominos, heldTetromino: heldTetromino,
       canHoldTetromino: canHoldTetromino)
@@ -121,7 +121,7 @@ internal class GameManager {
 
   private func dropTetromino(isSoftDropping: Bool = false) {
     guard state == .playing else { return }
-    let newPosition = Position(
+    let newPosition: Position = Position(
       row: currentTetromino.position.row + 1, column: currentTetromino.position.column)
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
@@ -139,7 +139,7 @@ internal class GameManager {
   // MARK: - Lock Delay
 
   private var isOnSurface: Bool {
-    let below = Position(
+    let below: Position = Position(
       row: currentTetromino.position.row + 1, column: currentTetromino.position.column)
     return !isValidTetrominoPosition(tetromino: currentTetromino, at: below)
   }
@@ -178,8 +178,8 @@ internal class GameManager {
     for (y, row) in currentTetromino.shape.enumerated() {
       for (x, block) in row.enumerated() {
         guard block else { continue }
-        let boardX = currentTetromino.position.column + x
-        let boardY = currentTetromino.position.row + y
+        let boardX: Int = currentTetromino.position.column + x
+        let boardY: Int = currentTetromino.position.row + y
 
         if gameBoard[safeRow: boardY, safeColumn: boardX] != nil {
           gameBoard[boardY][boardX] = GameCell(isFilled: true, color: currentTetromino.color)
@@ -190,15 +190,15 @@ internal class GameManager {
 
   // MARK: - Board Management
   private func clearFullRows() {
-    let scores = [1: 100, 2: 300, 3: 500, 4: 800]
-    let completedLineIndices = gameBoard.indices.filter { row in
+    let scores: [Int: Int] = [1: 100, 2: 300, 3: 500, 4: 800]
+    let completedLineIndices: [Int] = gameBoard.indices.filter { row in
       gameBoard[row].allSatisfy { $0.isFilled }
     }
     guard !completedLineIndices.isEmpty else { return }
     for index in completedLineIndices.reversed() {
       gameBoard.remove(at: index)
     }
-    let newLines = Array(
+    let newLines: [[GameCell]] = Array(
       repeating: Array(repeating: GameCell(), count: columns), count: completedLineIndices.count)
     gameBoard.insert(contentsOf: newLines, at: 0)
     score += scores[completedLineIndices.count]!
@@ -210,7 +210,7 @@ internal class GameManager {
   }
 
   private func isValidTetrominoPosition(tetromino: Tetromino, at position: Position) -> Bool {
-    let newTetromino = Tetromino(
+    let newTetromino: Tetromino = Tetromino(
       shape: tetromino.shape, color: tetromino.color, position: position,
       rotations: tetromino.rotations, wallKickData: tetromino.wallKickData)
     return newTetromino.fitsWithin(gameBoard: gameBoard)
@@ -219,7 +219,7 @@ internal class GameManager {
   // MARK: - Ghost Piece
   /// A projection of the current tetromino at its landing position.
   internal var ghostTetromino: Tetromino {
-    var ghost = Tetromino(
+    var ghost: Tetromino = Tetromino(
       shape: currentTetromino.shape,
       color: currentTetromino.color,
       position: currentTetromino.position,
@@ -232,7 +232,7 @@ internal class GameManager {
 
     // Drop the ghost straight down until it no longer fits
     while true {
-      let nextPos = Position(row: ghost.position.row + 1, column: ghost.position.column)
+      let nextPos: Position = Position(row: ghost.position.row + 1, column: ghost.position.column)
       if isValidTetrominoPosition(tetromino: ghost, at: nextPos) {
         ghost.position = nextPos
       } else {
@@ -244,12 +244,12 @@ internal class GameManager {
 
   /// Returns the board coordinates occupied by the ghost tetromino for rendering.
   internal func ghostCells() -> [(row: Int, col: Int)] {
-    let g = ghostTetromino
+    let g: Tetromino = ghostTetromino
     var coords: [(Int, Int)] = []
     for (y, row) in g.shape.enumerated() {
       for (x, block) in row.enumerated() where block {
-        let r = g.position.row + y
-        let c = g.position.column + x
+        let r: Int = g.position.row + y
+        let c: Int = g.position.column + x
         if gameBoard[safeRow: r, safeColumn: c] != nil {
           coords.append((r, c))
         }
@@ -261,7 +261,7 @@ internal class GameManager {
   // MARK: - Game Loop (Swift Concurrency)
   private func startGameLoop(withSoftDrop: Bool = false) {
     stopGameLoop()
-    let interval = withSoftDrop ? quickDropInterval : standardDropInterval
+    let interval: TimeInterval = withSoftDrop ? quickDropInterval : standardDropInterval
     gameLoopTask = Task {
       try? await Task.sleep(for: .seconds(interval))
       guard !Task.isCancelled, state == .playing else { return }
@@ -307,7 +307,7 @@ internal class GameManager {
   internal func softDrop() {
     guard state == .playing else { return }
     stopGameLoop()
-    let newPosition = Position(
+    let newPosition: Position = Position(
       row: currentTetromino.position.row + 1, column: currentTetromino.position.column)
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
@@ -324,7 +324,7 @@ internal class GameManager {
     guard state == .playing else { return }
     cancelLockDelay()
     // Move current piece to the ghost landing position instantly
-    let g = ghostTetromino
+    let g: Tetromino = ghostTetromino
     currentTetromino.position = g.position
     lockTetrominoInPlace()
     clearFullRows()
@@ -336,7 +336,7 @@ internal class GameManager {
 
   private func moveTetromino(horizontalBy deltaX: Int) {
     guard state == .playing else { return }
-    let newPosition = Position(
+    let newPosition: Position = Position(
       row: currentTetromino.position.row, column: currentTetromino.position.column + deltaX)
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
@@ -354,7 +354,7 @@ internal class GameManager {
       // Reset held piece to spawn state
       tetrominoToSwap.shape = tetrominoToSwap.rotations[0]
       tetrominoToSwap.rotationState = 0
-      let spawnPos = spawnPositionFor(tetrominoToSwap)
+      let spawnPos: Position = spawnPositionFor(tetrominoToSwap)
       // Ensure swapped-in piece can spawn; otherwise, game over
       if !isValidTetrominoPosition(tetromino: tetrominoToSwap, at: spawnPos) {
         state = .gameOver
@@ -362,7 +362,7 @@ internal class GameManager {
         return
       }
       // Store current piece (reset to spawn state)
-      var pieceToHold = currentTetromino
+      var pieceToHold: Tetromino = currentTetromino
       pieceToHold.shape = pieceToHold.rotations[0]
       pieceToHold.rotationState = 0
       pieceToHold.position = spawnPositionFor(pieceToHold)
@@ -371,7 +371,7 @@ internal class GameManager {
       currentTetromino.position = spawnPos
       canHoldTetromino = false
     } else {
-      var pieceToHold = currentTetromino
+      var pieceToHold: Tetromino = currentTetromino
       pieceToHold.shape = pieceToHold.rotations[0]
       pieceToHold.rotationState = 0
       pieceToHold.position = spawnPositionFor(pieceToHold)
@@ -385,7 +385,7 @@ internal class GameManager {
 
   private func rotateTetromino() {
     guard state == .playing else { return }
-    let previousState = currentTetromino.rotationState
+    let previousState: Int = currentTetromino.rotationState
     currentTetromino.rotate(gameBoard: gameBoard)
     if currentTetromino.rotationState != previousState {
       resetLockDelay()

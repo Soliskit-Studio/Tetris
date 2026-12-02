@@ -15,7 +15,7 @@ internal struct KeyboardInputView: UIViewControllerRepresentable {
   internal var hold: () -> Void
 
   internal func makeUIViewController(context: Context) -> KeyboardInputViewController {
-    let viewController = KeyboardInputViewController()
+    let viewController: KeyboardInputViewController = KeyboardInputViewController()
     viewController.moveLeftAction = moveLeft
     viewController.moveRightAction = moveRight
     viewController.rotateAction = rotate
