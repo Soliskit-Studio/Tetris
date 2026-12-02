@@ -7,6 +7,6 @@
 
 import Foundation
 
-enum Direction: Sendable {
+internal enum Direction: Sendable {
   case left, right
 }

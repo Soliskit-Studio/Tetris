@@ -7,14 +7,14 @@
 
 import SwiftUI
 
-struct KeyboardInputView: UIViewControllerRepresentable {
-  var moveLeft: () -> Void
-  var moveRight: () -> Void
-  var rotate: () -> Void
-  var drop: () -> Void
-  var hold: () -> Void
+internal struct KeyboardInputView: UIViewControllerRepresentable {
+  internal var moveLeft: () -> Void
+  internal var moveRight: () -> Void
+  internal var rotate: () -> Void
+  internal var drop: () -> Void
+  internal var hold: () -> Void
 
-  func makeUIViewController(context: Context) -> KeyboardInputViewController {
+  internal func makeUIViewController(context: Context) -> KeyboardInputViewController {
     let viewController = KeyboardInputViewController()
     viewController.moveLeftAction = moveLeft
     viewController.moveRightAction = moveRight
@@ -24,7 +24,9 @@ struct KeyboardInputView: UIViewControllerRepresentable {
     return viewController
   }
 
-  func updateUIViewController(_ uiViewController: KeyboardInputViewController, context: Context) {
+  internal func updateUIViewController(
+    _ uiViewController: KeyboardInputViewController, context: Context
+  ) {
 
   }
 }

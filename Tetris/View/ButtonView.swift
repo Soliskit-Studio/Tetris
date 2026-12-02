@@ -7,11 +7,11 @@
 
 import SwiftUI
 
-struct ButtonView: View {
+internal struct ButtonView: View {
   @AppStorage("isSessionSaved") private var isSessionSaved: Bool = false
-  var gameManager: GameManager
+  internal var gameManager: GameManager
 
-  var body: some View {
+  internal var body: some View {
     HStack {
       if gameManager.state == .gameOver {
         Button("New Game") {

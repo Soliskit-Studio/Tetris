@@ -7,13 +7,13 @@
 
 import SwiftUI
 
-struct TetrominoPreview: View {
+internal struct TetrominoPreview: View {
   private let columns: Int = 6
   private let rows: Int = 6
-  var tetromino: Tetromino?
-  var size: CGFloat = 100
+  internal var tetromino: Tetromino?
+  internal var size: CGFloat = 100
 
-  var body: some View {
+  internal var body: some View {
     GeometryReader { geometry in
       let blockSize = min(
         geometry.size.width / CGFloat(columns), geometry.size.height / CGFloat(rows))

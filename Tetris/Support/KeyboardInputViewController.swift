@@ -7,16 +7,16 @@
 
 import UIKit
 
-class KeyboardInputViewController: UIViewController {
-  var moveLeftAction: (() -> Void)?
-  var moveRightAction: (() -> Void)?
-  var rotateAction: (() -> Void)?
-  var dropAction: (() -> Void)?
-  var holdAction: (() -> Void)?
+internal class KeyboardInputViewController: UIViewController {
+  internal var moveLeftAction: (() -> Void)?
+  internal var moveRightAction: (() -> Void)?
+  internal var rotateAction: (() -> Void)?
+  internal var dropAction: (() -> Void)?
+  internal var holdAction: (() -> Void)?
 
-  override var canBecomeFirstResponder: Bool { true }
+  override internal var canBecomeFirstResponder: Bool { true }
 
-  override var keyCommands: [UIKeyCommand]? {
+  override internal var keyCommands: [UIKeyCommand]? {
     return [
       UIKeyCommand(
         action: #selector(moveLeft), input: "a", modifierFlags: [],
@@ -34,23 +34,23 @@ class KeyboardInputViewController: UIViewController {
     ]
   }
 
-  @objc func moveLeft() {
+  @objc internal func moveLeft() {
     moveLeftAction?()
   }
 
-  @objc func moveRight() {
+  @objc internal func moveRight() {
     moveRightAction?()
   }
 
-  @objc func rotate() {
+  @objc internal func rotate() {
     rotateAction?()
   }
 
-  @objc func drop() {
+  @objc internal func drop() {
     dropAction?()
   }
 
-  @objc func hold() {
+  @objc internal func hold() {
     holdAction?()
   }
 }

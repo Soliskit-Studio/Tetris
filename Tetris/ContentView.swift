@@ -7,15 +7,15 @@
 
 import SwiftUI
 
-struct ContentView: View {
-  @State var gameManager = GameManager()
+internal struct ContentView: View {
+  @State internal var gameManager = GameManager()
   @AppStorage("highScore") private var highScore: Int = 0
   @State private var dragCellOffset: Int = 0
   @State private var dragRowOffset: Int = 0
   @State private var cellWidth: CGFloat = 32
   @State private var horizontalDragOffset: CGFloat = 0
 
-  var body: some View {
+  internal var body: some View {
     ZStack {
       MeshGradient(
         width: 3, height: 3,

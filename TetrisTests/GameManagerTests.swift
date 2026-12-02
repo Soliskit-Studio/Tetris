@@ -11,20 +11,20 @@ import Testing
 
 @Suite("Game Manager")
 @MainActor
-struct GameManagerTests {
+internal struct GameManagerTests {
 
-  @Test func initialStateIsGameOver() {
+  @Test internal func initialStateIsGameOver() {
     let manager = GameManager()
     #expect(manager.state == .gameOver)
   }
 
-  @Test func initialScoreIsZero() {
+  @Test internal func initialScoreIsZero() {
     let manager = GameManager()
     #expect(manager.score == 0)
     #expect(manager.level == 1)
   }
 
-  @Test func initialBoardIsEmpty() {
+  @Test internal func initialBoardIsEmpty() {
     let manager = GameManager()
     let allEmpty = manager.gameBoard.allSatisfy { row in
       row.allSatisfy { cell in
@@ -34,40 +34,40 @@ struct GameManagerTests {
     #expect(allEmpty)
   }
 
-  @Test func initialBoardDimensions() {
+  @Test internal func initialBoardDimensions() {
     let manager = GameManager()
     #expect(manager.gameBoard.count == 20)
     #expect(manager.gameBoard.first?.count == 10)
   }
 
-  @Test func newGameSetsPlayingState() {
+  @Test internal func newGameSetsPlayingState() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     #expect(manager.state == .playing)
   }
 
-  @Test func newGameResetsScore() {
+  @Test internal func newGameResetsScore() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     #expect(manager.score == 0)
     #expect(manager.level == 1)
   }
 
-  @Test func newGameClearsHeldTetromino() {
+  @Test internal func newGameClearsHeldTetromino() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     #expect(manager.heldTetromino == nil)
     #expect(manager.canHoldTetromino == true)
   }
 
-  @Test func resumeSetsPlayingState() {
+  @Test internal func resumeSetsPlayingState() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
     #expect(manager.state == .playing)
   }
 
-  @Test func pauseSetsPausedState() {
+  @Test internal func pauseSetsPausedState() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
@@ -75,7 +75,7 @@ struct GameManagerTests {
     #expect(manager.state == .paused)
   }
 
-  @Test func moveLeftChangesPosition() {
+  @Test internal func moveLeftChangesPosition() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
@@ -85,7 +85,7 @@ struct GameManagerTests {
     #expect(manager.currentTetromino.position.column == originalColumn - 1)
   }
 
-  @Test func moveRightChangesPosition() {
+  @Test internal func moveRightChangesPosition() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
@@ -95,7 +95,7 @@ struct GameManagerTests {
     #expect(manager.currentTetromino.position.column == originalColumn + 1)
   }
 
-  @Test func moveDoesNothingWhenPaused() {
+  @Test internal func moveDoesNothingWhenPaused() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.pause)
@@ -105,7 +105,7 @@ struct GameManagerTests {
     #expect(manager.currentTetromino.position.column == originalColumn)
   }
 
-  @Test func moveDoesNothingWhenGameOver() {
+  @Test internal func moveDoesNothingWhenGameOver() {
     let manager = GameManager()
 
     let originalColumn = manager.currentTetromino.position.column
@@ -113,7 +113,7 @@ struct GameManagerTests {
     #expect(manager.currentTetromino.position.column == originalColumn)
   }
 
-  @Test func holdSwapsTetrominoOnFirstHold() {
+  @Test internal func holdSwapsTetrominoOnFirstHold() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
@@ -125,7 +125,7 @@ struct GameManagerTests {
     #expect(manager.canHoldTetromino == false)
   }
 
-  @Test func holdCannotBeUsedTwiceWithoutPlacing() {
+  @Test internal func holdCannotBeUsedTwiceWithoutPlacing() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
@@ -136,7 +136,7 @@ struct GameManagerTests {
     #expect(manager.currentTetromino.shape == afterFirstHold.shape)
   }
 
-  @Test func rotateChangesTetrominoShape() {
+  @Test internal func rotateChangesTetrominoShape() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
@@ -150,7 +150,7 @@ struct GameManagerTests {
     }
   }
 
-  @Test func rotateDoesNothingWhenNotPlaying() {
+  @Test internal func rotateDoesNothingWhenNotPlaying() {
     let manager = GameManager()
     manager.handleAction(.newGame)
     manager.handleAction(.pause)
@@ -160,7 +160,7 @@ struct GameManagerTests {
     #expect(manager.currentTetromino.rotationState == originalState)
   }
 
-  @Test func nextTetrominosAreAssigned() {
+  @Test internal func nextTetrominosAreAssigned() {
     let manager = GameManager()
     #expect(manager.nextTetrominos.count == 3)
     for tetromino in manager.nextTetrominos {
@@ -168,7 +168,7 @@ struct GameManagerTests {
     }
   }
 
-  @Test func currentTetrominoIsAssigned() {
+  @Test internal func currentTetrominoIsAssigned() {
     let manager = GameManager()
     #expect(manager.currentTetromino.shape.isEmpty == false)
   }

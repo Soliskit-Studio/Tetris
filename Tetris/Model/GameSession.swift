@@ -7,12 +7,12 @@
 
 import Foundation
 
-struct GameSession: Codable, Sendable {
-  var gameBoard: [[GameCell]]
-  var score: Int
-  var level: Int
-  var currentTetromino: Tetromino
-  var nextTetrominos: [Tetromino]
-  var heldTetromino: Tetromino?
-  var canHoldTetromino: Bool
+internal struct GameSession: Codable, Sendable {
+  internal var gameBoard: [[GameCell]]
+  internal var score: Int
+  internal var level: Int
+  internal var currentTetromino: Tetromino
+  internal var nextTetrominos: [Tetromino]
+  internal var heldTetromino: Tetromino?
+  internal var canHoldTetromino: Bool
 }

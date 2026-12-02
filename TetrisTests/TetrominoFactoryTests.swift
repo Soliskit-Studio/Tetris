@@ -11,9 +11,9 @@ import Testing
 
 @Suite("Tetromino Factory")
 @MainActor
-struct TetrominoFactoryTests {
+internal struct TetrominoFactoryTests {
 
-  @Test func generatesTetrominoWithNonEmptyShape() {
+  @Test internal func generatesTetrominoWithNonEmptyShape() {
     let tetromino = TetrominoFactory.generate()
     #expect(!tetromino.shape.isEmpty)
     let hasAtLeastOneBlock = tetromino.shape.contains { row in
@@ -22,28 +22,28 @@ struct TetrominoFactoryTests {
     #expect(hasAtLeastOneBlock)
   }
 
-  @Test func generatedTetrominoHasRotations() {
+  @Test internal func generatedTetrominoHasRotations() {
     let tetromino = TetrominoFactory.generate()
     #expect(!tetromino.rotations.isEmpty)
   }
 
-  @Test func generatedTetrominoHasWallKickData() {
+  @Test internal func generatedTetrominoHasWallKickData() {
     let tetromino = TetrominoFactory.generate()
     #expect(!tetromino.wallKickData.isEmpty)
   }
 
-  @Test func generatedTetrominoStartsAtTopOfBoard() {
+  @Test internal func generatedTetrominoStartsAtTopOfBoard() {
     let tetromino = TetrominoFactory.generate()
     #expect(tetromino.position.row == 0)
   }
 
-  @Test func generatedTetrominoStartsNearCenter() {
+  @Test internal func generatedTetrominoStartsNearCenter() {
     let tetromino = TetrominoFactory.generate()
     #expect(tetromino.position.column >= 3)
     #expect(tetromino.position.column <= 5)
   }
 
-  @Test func generatedTetrominoFitsEmptyBoard() {
+  @Test internal func generatedTetrominoFitsEmptyBoard() {
     let board: [[GameCell]] = Array(
       repeating: Array(repeating: GameCell(), count: 10),
       count: 20
@@ -52,17 +52,17 @@ struct TetrominoFactoryTests {
     #expect(tetromino.fitsWithin(gameBoard: board))
   }
 
-  @Test func generatedTetrominoStartsAtRotationStateZero() {
+  @Test internal func generatedTetrominoStartsAtRotationStateZero() {
     let tetromino = TetrominoFactory.generate()
     #expect(tetromino.rotationState == 0)
   }
 
-  @Test func shapeMatchesFirstRotation() {
+  @Test internal func shapeMatchesFirstRotation() {
     let tetromino = TetrominoFactory.generate()
     #expect(tetromino.shape == tetromino.rotations[0])
   }
 
-  @Test func multipleGenerationsProduceDifferentPieces() {
+  @Test internal func multipleGenerationsProduceDifferentPieces() {
     var shapes = Set<String>()
     for _ in 0..<100 {
       let tetromino = TetrominoFactory.generate()

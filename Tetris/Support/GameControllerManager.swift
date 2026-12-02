@@ -8,15 +8,15 @@
 @preconcurrency import GameController
 
 @MainActor
-class GameControllerManager {
-  weak var gameManager: GameManager?
+internal class GameControllerManager {
+  internal weak var gameManager: GameManager?
   private var movementDirection: Direction?
   private var movementTask: Task<Void, Never>?
   private var connectionTask: Task<Void, Never>?
   private var softDropTask: Task<Void, Never>? = nil
   private var softDropKeyTask: Task<Void, Never>? = nil
 
-  init(gameManager: GameManager) {
+  internal init(gameManager: GameManager) {
     self.gameManager = gameManager
     setupControllers()
   }
@@ -153,13 +153,13 @@ class GameControllerManager {
   }
 
   // MARK: - Keyboard/Touch Bridging
-  func handleKeyDownLeft() { gameManager?.handleAction(.moveLeft) }
-  func handleKeyDownRight() { gameManager?.handleAction(.moveRight) }
-  func handleKeyDownRotate() { gameManager?.handleAction(.rotate) }
-  func handleKeyDownHold() { gameManager?.handleAction(.hold) }
-  func handleKeyDownHardDrop() { gameManager?.hardDrop() }
+  internal func handleKeyDownLeft() { gameManager?.handleAction(.moveLeft) }
+  internal func handleKeyDownRight() { gameManager?.handleAction(.moveRight) }
+  internal func handleKeyDownRotate() { gameManager?.handleAction(.rotate) }
+  internal func handleKeyDownHold() { gameManager?.handleAction(.hold) }
+  internal func handleKeyDownHardDrop() { gameManager?.hardDrop() }
 
-  func startSoftDropKey() {
+  internal func startSoftDropKey() {
     guard softDropKeyTask == nil else { return }
     softDropKeyTask = Task { [weak self] in
       while !Task.isCancelled {
@@ -171,7 +171,7 @@ class GameControllerManager {
     }
   }
 
-  func stopSoftDropKey() {
+  internal func stopSoftDropKey() {
     softDropKeyTask?.cancel()
     softDropKeyTask = nil
   }

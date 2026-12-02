@@ -11,25 +11,25 @@ import Testing
 @testable import Tetris
 
 @Suite("Models")
-struct ModelTests {
+internal struct ModelTests {
 
   // MARK: - Position
 
   @Suite("Position")
-  struct PositionTests {
-    @Test func equality() {
+  internal struct PositionTests {
+    @Test internal func equality() {
       let a = Position(row: 3, column: 7)
       let b = Position(row: 3, column: 7)
       #expect(a == b)
     }
 
-    @Test func inequality() {
+    @Test internal func inequality() {
       let a = Position(row: 3, column: 7)
       let b = Position(row: 4, column: 7)
       #expect(a != b)
     }
 
-    @Test func codableRoundTrip() throws {
+    @Test internal func codableRoundTrip() throws {
       let original = Position(row: 5, column: 9)
       let data = try JSONEncoder().encode(original)
       let decoded = try JSONDecoder().decode(Position.self, from: data)
@@ -40,27 +40,27 @@ struct ModelTests {
   // MARK: - GameCell
 
   @Suite("GameCell")
-  struct GameCellTests {
-    @Test func defaultIsNotFilled() {
+  internal struct GameCellTests {
+    @Test internal func defaultIsNotFilled() {
       let cell = GameCell()
       #expect(cell.isFilled == false)
       #expect(cell.color == nil)
     }
 
-    @Test func filledCellRetainsColor() {
+    @Test internal func filledCellRetainsColor() {
       let color = CustomColor(from: .red)
       let cell = GameCell(isFilled: true, color: color)
       #expect(cell.isFilled == true)
       #expect(cell.color == color)
     }
 
-    @Test func equality() {
+    @Test internal func equality() {
       let a = GameCell(isFilled: true, color: CustomColor(from: .blue))
       let b = GameCell(isFilled: true, color: CustomColor(from: .blue))
       #expect(a == b)
     }
 
-    @Test func codableRoundTrip() throws {
+    @Test internal func codableRoundTrip() throws {
       let original = GameCell(isFilled: true, color: CustomColor(from: .green))
       let data = try JSONEncoder().encode(original)
       let decoded = try JSONDecoder().decode(GameCell.self, from: data)
@@ -71,15 +71,15 @@ struct ModelTests {
   // MARK: - CustomColor
 
   @Suite("CustomColor")
-  struct CustomColorTests {
-    @Test func codableRoundTrip() throws {
+  internal struct CustomColorTests {
+    @Test internal func codableRoundTrip() throws {
       let original = CustomColor(from: .cyan)
       let data = try JSONEncoder().encode(original)
       let decoded = try JSONDecoder().decode(CustomColor.self, from: data)
       #expect(original == decoded)
     }
 
-    @Test func storesRGBComponents() {
+    @Test internal func storesRGBComponents() {
       let color = CustomColor(from: Color(red: 1.0, green: 0.0, blue: 0.0))
       #expect(color.red > 0.9)
       #expect(color.green < 0.1)
@@ -87,19 +87,19 @@ struct ModelTests {
       #expect(color.opacity > 0.9)
     }
 
-    @Test func equality() {
+    @Test internal func equality() {
       let a = CustomColor(from: .purple)
       let b = CustomColor(from: .purple)
       #expect(a == b)
     }
 
-    @Test func inequality() {
+    @Test internal func inequality() {
       let a = CustomColor(from: .red)
       let b = CustomColor(from: .blue)
       #expect(a != b)
     }
 
-    @Test func valueReturnsColor() {
+    @Test internal func valueReturnsColor() {
       let custom = CustomColor(from: .orange)
       let _ = custom.value  // Should not crash
     }
@@ -108,9 +108,9 @@ struct ModelTests {
   // MARK: - GameState
 
   @Suite("GameState")
-  struct GameStateTests {
+  internal struct GameStateTests {
     @Test(arguments: [GameState.playing, .paused, .gameOver])
-    func codableRoundTrip(state: GameState) throws {
+    internal func codableRoundTrip(state: GameState) throws {
       let data = try JSONEncoder().encode(state)
       let decoded = try JSONDecoder().decode(GameState.self, from: data)
       #expect(state == decoded)
@@ -121,8 +121,8 @@ struct ModelTests {
 
   @Suite("GameSession")
   @MainActor
-  struct GameSessionTests {
-    @Test func codableRoundTrip() throws {
+  internal struct GameSessionTests {
+    @Test internal func codableRoundTrip() throws {
       let board: [[GameCell]] = Array(
         repeating: Array(repeating: GameCell(), count: 10),
         count: 20
@@ -148,7 +148,7 @@ struct ModelTests {
       #expect(decoded.heldTetromino == nil)
     }
 
-    @Test func codableRoundTripWithHeldTetromino() throws {
+    @Test internal func codableRoundTripWithHeldTetromino() throws {
       let board: [[GameCell]] = Array(
         repeating: Array(repeating: GameCell(), count: 10),
         count: 20
@@ -179,29 +179,29 @@ struct ModelTests {
   // MARK: - Array Safe Subscript
 
   @Suite("Array Safe Subscript")
-  struct ArraySafeSubscriptTests {
-    @Test func validIndicesReturnValue() {
+  internal struct ArraySafeSubscriptTests {
+    @Test internal func validIndicesReturnValue() {
       let grid: [[Int]] = [[1, 2, 3], [4, 5, 6]]
       #expect(grid[safeRow: 0, safeColumn: 0] == 1)
       #expect(grid[safeRow: 1, safeColumn: 2] == 6)
     }
 
-    @Test func negativeRowReturnsNil() {
+    @Test internal func negativeRowReturnsNil() {
       let grid: [[Int]] = [[1, 2], [3, 4]]
       #expect(grid[safeRow: -1, safeColumn: 0] == nil)
     }
 
-    @Test func negativeColumnReturnsNil() {
+    @Test internal func negativeColumnReturnsNil() {
       let grid: [[Int]] = [[1, 2], [3, 4]]
       #expect(grid[safeRow: 0, safeColumn: -1] == nil)
     }
 
-    @Test func rowOutOfBoundsReturnsNil() {
+    @Test internal func rowOutOfBoundsReturnsNil() {
       let grid: [[Int]] = [[1, 2], [3, 4]]
       #expect(grid[safeRow: 5, safeColumn: 0] == nil)
     }
 
-    @Test func columnOutOfBoundsReturnsNil() {
+    @Test internal func columnOutOfBoundsReturnsNil() {
       let grid: [[Int]] = [[1, 2], [3, 4]]
       #expect(grid[safeRow: 0, safeColumn: 5] == nil)
     }
@@ -210,8 +210,8 @@ struct ModelTests {
   // MARK: - PlayerAction
 
   @Suite("PlayerAction")
-  struct PlayerActionTests {
-    @Test func allCasesAreDistinct() {
+  internal struct PlayerActionTests {
+    @Test internal func allCasesAreDistinct() {
       let actions: [PlayerAction] = [
         .newGame, .continueGame, .pause, .resume,
         .moveLeft, .moveRight, .hold, .rotate, .drop,

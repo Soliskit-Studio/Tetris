@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-struct GameControlButtonStyle: ButtonStyle {
+internal struct GameControlButtonStyle: ButtonStyle {
 
-  func makeBody(configuration: Self.Configuration) -> some View {
+  internal func makeBody(configuration: Self.Configuration) -> some View {
     configuration.label
       .padding(.horizontal, 20)
       .padding(.vertical, 12)

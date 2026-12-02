@@ -9,7 +9,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-class GameManager {
+internal class GameManager {
   // MARK: - Properties
   @ObservationIgnored
   @AppStorage("highScore") private var highScore: Int = 0
@@ -23,14 +23,14 @@ class GameManager {
   private var lockDelayResetCount: Int = 0
   private let maxLockDelayResets: Int = 15
   private let lockDelayInterval: TimeInterval = 0.5
-  var currentTetromino: Tetromino
-  var nextTetrominos: [Tetromino]
-  var heldTetromino: Tetromino?
-  var canHoldTetromino: Bool = true
-  var gameBoard: [[GameCell]]
-  var state: GameState = .gameOver
-  var score: Int = 0
-  var level: Int = 1
+  internal var currentTetromino: Tetromino
+  internal var nextTetrominos: [Tetromino]
+  internal var heldTetromino: Tetromino?
+  internal var canHoldTetromino: Bool = true
+  internal var gameBoard: [[GameCell]]
+  internal var state: GameState = .gameOver
+  internal var score: Int = 0
+  internal var level: Int = 1
   private var standardDropInterval: TimeInterval {
     // Base interval decreases slightly with level, clamped to a sensible minimum
     max(0.25, 0.7 - (0.02 * Double(level - 1)))
@@ -41,7 +41,7 @@ class GameManager {
   }
 
   // MARK: - Initialization
-  init() {
+  internal init() {
     currentTetromino = TetrominoFactory.generate()
     nextTetrominos = (0..<3).map { _ in TetrominoFactory.generate() }
     gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
@@ -218,7 +218,7 @@ class GameManager {
 
   // MARK: - Ghost Piece
   /// A projection of the current tetromino at its landing position.
-  var ghostTetromino: Tetromino {
+  internal var ghostTetromino: Tetromino {
     var ghost = Tetromino(
       shape: currentTetromino.shape,
       color: currentTetromino.color,
@@ -243,7 +243,7 @@ class GameManager {
   }
 
   /// Returns the board coordinates occupied by the ghost tetromino for rendering.
-  func ghostCells() -> [(row: Int, col: Int)] {
+  internal func ghostCells() -> [(row: Int, col: Int)] {
     let g = ghostTetromino
     var coords: [(Int, Int)] = []
     for (y, row) in g.shape.enumerated() {
@@ -275,7 +275,7 @@ class GameManager {
   }
 
   // MARK: - Gameplay Controls
-  func handleAction(_ action: PlayerAction) {
+  internal func handleAction(_ action: PlayerAction) {
     switch action {
     case .newGame:
       resetGameSession()
@@ -304,7 +304,7 @@ class GameManager {
     }
   }
 
-  func softDrop() {
+  internal func softDrop() {
     guard state == .playing else { return }
     stopGameLoop()
     let newPosition = Position(
@@ -320,7 +320,7 @@ class GameManager {
     }
   }
 
-  func hardDrop() {
+  internal func hardDrop() {
     guard state == .playing else { return }
     cancelLockDelay()
     // Move current piece to the ghost landing position instantly

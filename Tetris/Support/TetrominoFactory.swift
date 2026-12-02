@@ -8,11 +8,11 @@
 import SwiftUI
 
 @MainActor
-struct TetrominoFactory {
+internal struct TetrominoFactory {
 
   private static var bag: [Tetromino] = []
 
-  static func generate() -> Tetromino {
+  internal static func generate() -> Tetromino {
     if bag.isEmpty {
       bag = allPieces().shuffled()
     }

@@ -8,8 +8,8 @@
 import SwiftUI
 
 @main
-struct TetrisApp: App {
-  var body: some Scene {
+internal struct TetrisApp: App {
+  internal var body: some Scene {
     WindowGroup {
       ContentView()
     }

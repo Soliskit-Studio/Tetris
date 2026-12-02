@@ -7,14 +7,14 @@
 
 import SwiftUI
 
-struct GameBoardView: View {
+internal struct GameBoardView: View {
   private let rows: Int = 20
   private let columns: Int = 10
-  var gameManager: GameManager
+  internal var gameManager: GameManager
   /// Fractional horizontal drag offset in points, applied visually to the active piece.
-  var horizontalDragOffset: CGFloat = 0
+  internal var horizontalDragOffset: CGFloat = 0
 
-  var body: some View {
+  internal var body: some View {
     GeometryReader { geometry in
       let blockSize = calculateBlockSize(from: geometry.size)
       let boardDimensions = calculateBoardDimensions(blockSize: blockSize)
@@ -88,14 +88,14 @@ struct GameBoardView: View {
   }
 }
 
-struct GridLinesView: View {
-  let columns: Int
-  let rows: Int
-  let blockSize: CGFloat
-  let boardWidth: CGFloat
-  let boardHeight: CGFloat
+internal struct GridLinesView: View {
+  internal let columns: Int
+  internal let rows: Int
+  internal let blockSize: CGFloat
+  internal let boardWidth: CGFloat
+  internal let boardHeight: CGFloat
 
-  var body: some View {
+  internal var body: some View {
     Path { path in
       for column in 1..<columns {
         let x = blockSize * CGFloat(column)
