@@ -172,6 +172,14 @@ opt_in_rules:
 trailing_comma:
   mandatory_comma: true
 
+# David Solis: indentation_width stays ON at 2 spaces, the project's
+# established indent. swift-format already lints this layout strictly, so
+# the SwiftLint default of 4 would conflict with the swift-format config;
+# per his standing decision, swift-format wins layout conflicts. The rule
+# still rejects tabs and any indent that is not a multiple of 2.
+indentation_width:
+  indentation_width: 2
+
 # David Solis: file_name stays ON and tied to a type or extension
 # declared in the file. The suffix after the type name may be a curated
 # CamelCase word (e.g. SharingControllerReads.swift) as well as the

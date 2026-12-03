@@ -12,7 +12,6 @@ import Testing
 @Suite("Game Manager")
 @MainActor
 internal struct GameManagerTests {
-
   @Test
   internal func initialStateIsGameOver() {
     let manager: GameManager = GameManager()

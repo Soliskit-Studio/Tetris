@@ -45,7 +45,8 @@ internal struct ButtonView: View {
       },
       label: {
         Image(systemName: "play.circle.fill")
-          .resizable().scaledToFit()
+          .resizable()
+          .scaledToFit()
           .frame(width: controlButtonIconSize, height: controlButtonIconSize)
           .foregroundStyle(.white)
       }
@@ -60,7 +61,8 @@ internal struct ButtonView: View {
       },
       label: {
         Image(systemName: "pause.circle.fill")
-          .resizable().scaledToFit()
+          .resizable()
+          .scaledToFit()
           .frame(width: controlButtonIconSize, height: controlButtonIconSize)
           .foregroundStyle(.white)
       }

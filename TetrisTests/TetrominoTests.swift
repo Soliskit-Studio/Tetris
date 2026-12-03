@@ -12,7 +12,6 @@ import Testing
 @MainActor
 @Suite("Tetromino")
 internal struct TetrominoTests {
-
   internal let emptyBoard: [[GameCell]] = Array(
     repeating: Array(repeating: GameCell(), count: 10),
     count: 20

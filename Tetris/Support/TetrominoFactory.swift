@@ -13,7 +13,6 @@ private let oPieceInitialSpawnColumn: Int = 4
 
 @MainActor
 internal enum TetrominoFactory {
-
   private static var bag: [Tetromino] = []
 
   // MARK: - SRS Wall Kick Data

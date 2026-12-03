@@ -12,7 +12,6 @@ import Testing
 @Suite("Tetromino Factory")
 @MainActor
 internal struct TetrominoFactoryTests {
-
   @Test
   internal func generatesTetrominoWithNonEmptyShape() {
     let tetromino: Tetromino = TetrominoFactory.generate()

@@ -12,7 +12,6 @@ import Testing
 
 @Suite("Models")
 internal enum ModelTests {
-
   // MARK: - Position
 
   @Suite("Position")

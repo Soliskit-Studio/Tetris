@@ -207,7 +207,7 @@ internal class GameManager {
       tetrisLineCount: tetrisScore,
     ]
     let completedLineIndices: [Int] = gameBoard.indices.filter { row in
-      gameBoard[row].allSatisfy { $0.isFilled }
+      gameBoard[row].allSatisfy(\.isFilled)
     }
     guard !completedLineIndices.isEmpty else {
       return

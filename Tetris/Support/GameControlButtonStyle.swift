@@ -12,7 +12,6 @@ private let verticalPadding: CGFloat = 12
 private let pressedOpacity: Double = 0.7
 
 internal struct GameControlButtonStyle: ButtonStyle {
-
   internal func makeBody(configuration: Self.Configuration) -> some View {
     configuration.label
       .padding(.horizontal, horizontalPadding)

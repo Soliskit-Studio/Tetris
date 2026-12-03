@@ -69,7 +69,7 @@ internal class GameControllerManager {
           xAxis: xAxis,
           yAxis: yAxis
         )
-        self.processInput(input)
+        processInput(input)
       }
     }
   }

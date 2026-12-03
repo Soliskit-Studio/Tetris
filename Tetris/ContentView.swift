@@ -97,6 +97,7 @@ internal struct ContentView: View {
         .onTapGesture {
           gameManager.handleAction(.hold)
         }
+        .accessibilityAddTraits(.isButton)
       Spacer()
       HStack(spacing: previewSpacing) {
         ForEach(
@@ -134,6 +135,7 @@ internal struct ContentView: View {
       .onTapGesture {
         gameManager.handleAction(.rotate)
       }
+      .accessibilityAddTraits(.isButton)
   }
 
   private func handleDragChange(_ gesture: DragGesture.Value) {
