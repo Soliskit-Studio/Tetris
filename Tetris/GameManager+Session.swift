@@ -7,6 +7,8 @@
 
 import Foundation
 
+private let upcomingTetrominoCount: Int = 3
+
 extension GameManager {
   // MARK: - Game State Management
   internal func resetGameSession() {
@@ -15,7 +17,7 @@ extension GameManager {
     score = 0
     level = 1
     currentTetromino = TetrominoFactory.generate()
-    nextTetrominos = (0..<3).map { _ in TetrominoFactory.generate() }
+    nextTetrominos = (0..<upcomingTetrominoCount).map { _ in TetrominoFactory.generate() }
     heldTetromino = nil
     canHoldTetromino = true
     cancelLockDelay()

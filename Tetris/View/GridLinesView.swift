@@ -6,6 +6,10 @@
 //
 
 import SwiftUI
+
+private let gridLineOpacity: Double = 0.15
+private let gridLineWidth: CGFloat = 0.5
+
 internal struct GridLinesView: View {
   internal let columns: Int
   internal let rows: Int
@@ -26,6 +30,6 @@ internal struct GridLinesView: View {
         path.addLine(to: CGPoint(x: boardWidth, y: yPosition))
       }
     }
-    .stroke(Color.white.opacity(0.15), lineWidth: 0.5)
+    .stroke(Color.white.opacity(gridLineOpacity), lineWidth: gridLineWidth)
   }
 }

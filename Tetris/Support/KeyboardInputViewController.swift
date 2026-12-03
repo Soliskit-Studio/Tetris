@@ -16,7 +16,7 @@ internal class KeyboardInputViewController: UIViewController {
 
   override internal var canBecomeFirstResponder: Bool { true }
 
-  override internal var keyCommands: [UIKeyCommand]? {
+  override internal var keyCommands: [UIKeyCommand] {
     [
       UIKeyCommand(
         action: #selector(moveLeft),

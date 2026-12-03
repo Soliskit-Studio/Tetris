@@ -7,6 +7,8 @@
 
 import SwiftUI
 
+private let controlButtonIconSize: CGFloat = 50
+
 internal struct ButtonView: View {
   @AppStorage("isSessionSaved")
   private var isSessionSaved: Bool = false
@@ -44,7 +46,7 @@ internal struct ButtonView: View {
       label: {
         Image(systemName: "play.circle.fill")
           .resizable().scaledToFit()
-          .frame(width: 50, height: 50)
+          .frame(width: controlButtonIconSize, height: controlButtonIconSize)
           .foregroundStyle(.white)
       }
     )
@@ -59,7 +61,7 @@ internal struct ButtonView: View {
       label: {
         Image(systemName: "pause.circle.fill")
           .resizable().scaledToFit()
-          .frame(width: 50, height: 50)
+          .frame(width: controlButtonIconSize, height: controlButtonIconSize)
           .foregroundStyle(.white)
       }
     )
