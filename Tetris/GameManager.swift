@@ -140,7 +140,7 @@ internal class GameManager {
       lockTetrominoInPlace()
       clearFullRows()
       generateNextTetromino()
-      if state == .playing { startGameLoop() }
+      if state == .playing { startGameLoop(withSoftDrop: false) }
     }
   }
 
