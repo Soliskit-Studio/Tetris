@@ -156,7 +156,7 @@ internal struct ModelTests {
       let held: Tetromino = TetrominoFactory.generate()
       let original: GameSession = GameSession(
         gameBoard: board,
-        score: 1200,
+        score: 1_200,
         level: 3,
         currentTetromino: TetrominoFactory.generate(),
         nextTetrominos: [
@@ -169,7 +169,7 @@ internal struct ModelTests {
       let data: Data = try JSONEncoder().encode(original)
       let decoded: GameSession = try JSONDecoder().decode(GameSession.self, from: data)
 
-      #expect(decoded.score == 1200)
+      #expect(decoded.score == 1_200)
       #expect(decoded.level == 3)
       #expect(decoded.canHoldTetromino == false)
       #expect(decoded.heldTetromino != nil)

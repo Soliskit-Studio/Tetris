@@ -14,7 +14,7 @@ internal struct KeyboardInputView: UIViewControllerRepresentable {
   internal var drop: () -> Void
   internal var hold: () -> Void
 
-  internal func makeUIViewController(context: Context) -> KeyboardInputViewController {
+  internal func makeUIViewController(context _: Context) -> KeyboardInputViewController {
     let viewController: KeyboardInputViewController = KeyboardInputViewController()
     viewController.moveLeftAction = moveLeft
     viewController.moveRightAction = moveRight
@@ -25,7 +25,7 @@ internal struct KeyboardInputView: UIViewControllerRepresentable {
   }
 
   internal func updateUIViewController(
-    _ uiViewController: KeyboardInputViewController, context: Context
+    _: KeyboardInputViewController, context _: Context
   ) {
 
   }

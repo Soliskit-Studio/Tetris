@@ -18,5 +18,5 @@ internal struct GameCell: Codable, Equatable, Sendable {
   internal var isFilled: Bool = false
   /// The color of the cell, applicable if `isFilled` is `true`.
   /// This is `nil` for empty cells or until the cell becomes part of a settled tetromino.
-  internal var color: CustomColor? = nil
+  internal var color: CustomColor?
 }

@@ -202,7 +202,7 @@ internal class GameManager {
       repeating: Array(repeating: GameCell(), count: columns), count: completedLineIndices.count)
     gameBoard.insert(contentsOf: newLines, at: 0)
     score += scores[completedLineIndices.count]!
-    level = score / 1000 + 1
+    level = score / 1_000 + 1
     if score > highScore {
       highScore = score
     }
@@ -281,24 +281,32 @@ internal class GameManager {
       resetGameSession()
       state = .playing
       startGameLoop()
+
     case .continueGame:
       loadGameSession()
+
     case .pause:
       state = .paused
       stopGameLoop()
       cancelLockDelay()
       saveGameSession()
+
     case .resume:
       state = .playing
       startGameLoop()
+
     case .moveLeft:
       moveTetromino(horizontalBy: -1)
+
     case .moveRight:
       moveTetromino(horizontalBy: 1)
+
     case .hold:
       holdTetromino()
+
     case .rotate:
       rotateTetromino()
+
     case .drop:
       hardDrop()
     }

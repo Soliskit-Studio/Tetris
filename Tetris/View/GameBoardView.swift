@@ -25,9 +25,7 @@ internal struct GameBoardView: View {
 
         ForEach(0..<rows, id: \.self) { row in
           ForEach(0..<columns, id: \.self) { column in
-            if let cell = gameManager.gameBoard[safeRow: row, safeColumn: column],
-              cell.isFilled == true
-            {
+            if let cell = gameManager.gameBoard[safeRow: row, safeColumn: column], cell.isFilled {
               RoundedRectangle(cornerRadius: 3)
                 .fill(cell.color?.value ?? .clear)
                 .frame(width: blockSize - 1, height: blockSize - 1)
@@ -58,9 +56,10 @@ internal struct GameBoardView: View {
               let tetrominoColumn: CGFloat = CGFloat(tetromino.position.column + column)
               let tetrominoRow: CGFloat = CGFloat(tetromino.position.row + row)
 
-              if tetrominoColumn >= 0, tetrominoColumn < CGFloat(columns), tetrominoRow >= 0,
-                tetrominoRow < CGFloat(rows)
-              {
+              let columnInside: Bool = tetrominoColumn >= 0 && tetrominoColumn < CGFloat(columns)
+              let rowInside: Bool = tetrominoRow >= 0 && tetrominoRow < CGFloat(rows)
+
+              if columnInside, rowInside {
                 RoundedRectangle(cornerRadius: 3)
                   .fill(tetromino.color.value)
                   .frame(width: blockSize - 1, height: blockSize - 1)

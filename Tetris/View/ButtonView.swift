@@ -33,8 +33,7 @@ internal struct ButtonView: View {
             },
             label: {
               Image(systemName: "play.circle.fill")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
+                .resizable().scaledToFit()
                 .frame(width: 50, height: 50)
                 .foregroundStyle(.white)
             }
@@ -47,8 +46,7 @@ internal struct ButtonView: View {
             },
             label: {
               Image(systemName: "pause.circle.fill")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
+                .resizable().scaledToFit()
                 .frame(width: 50, height: 50)
                 .foregroundStyle(.white)
             }

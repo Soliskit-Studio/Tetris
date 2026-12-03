@@ -31,7 +31,7 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
   /// - Parameter gameBoard: A 2D array representing the game board, where each cell contains a `GameCell`.
   /// - Returns: A Boolean value indicating whether the Tetromino fits within the game board.
   internal func fitsWithin(gameBoard: [[GameCell]]) -> Bool {
-    return !shape.enumerated().contains { rowIndex, row in
+    !shape.enumerated().contains { rowIndex, row in
       row.enumerated().contains { columnIndex, block in
         guard block else { return false }
         let boardX: Int = position.column + columnIndex
@@ -55,7 +55,7 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
       Position(row: position.row + $0.row, column: position.column + $0.column)
     }
     if let validClockwisePosition = clockwiseTestPositions.first(where: {
-      Tetromino(
+      Self(
         shape: clockwiseShape, color: color, position: $0, rotations: rotations,
         wallKickData: wallKickData
       )
@@ -69,13 +69,13 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
 
     let counterClockwiseRotationState: Int = (rotationState - 1 + rotations.count) % rotations.count
     let counterClockwiseShape: [[Bool]] = rotations[counterClockwiseRotationState]
-    let counterClockwiseTestPositions: [Position] = wallKickData[counterClockwiseRotationState].map
-    {
+    let counterClockwiseKicks: [Position] = wallKickData[counterClockwiseRotationState]
+    let counterClockwiseTestPositions: [Position] = counterClockwiseKicks.map {
       Position(row: position.row - $0.row, column: position.column - $0.column)
     }
 
     for testPosition in counterClockwiseTestPositions {
-      if Tetromino(
+      if Self(
         shape: counterClockwiseShape, color: color, position: testPosition, rotations: rotations,
         wallKickData: wallKickData
       )

@@ -72,7 +72,7 @@ internal struct TetrominoFactory {
   ]
 
   private static func allPieces() -> [Tetromino] {
-    return [
+    [
       // I Shape — 4 rotation states
       Tetromino(
         shape: [

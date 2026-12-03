@@ -8,7 +8,7 @@
 import SwiftUI
 
 internal struct ContentView: View {
-  @State internal var gameManager: GameManager = GameManager()
+  @State private var gameManager: GameManager = GameManager()
   @AppStorage("highScore") private var highScore: Int = 0
   @State private var dragCellOffset: Int = 0
   @State private var dragRowOffset: Int = 0

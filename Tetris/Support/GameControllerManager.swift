@@ -13,8 +13,8 @@ internal class GameControllerManager {
   private var movementDirection: Direction?
   private var movementTask: Task<Void, Never>?
   private var connectionTask: Task<Void, Never>?
-  private var softDropTask: Task<Void, Never>? = nil
-  private var softDropKeyTask: Task<Void, Never>? = nil
+  private var softDropTask: Task<Void, Never>?
+  private var softDropKeyTask: Task<Void, Never>?
 
   internal init(gameManager: GameManager) {
     self.gameManager = gameManager
@@ -29,10 +29,9 @@ internal class GameControllerManager {
   }
 
   private func setupControllers() {
+    let center: NotificationCenter = NotificationCenter.default
     connectionTask = Task {
-      for await notification in NotificationCenter.default.notifications(
-        named: .GCControllerDidConnect)
-      {
+      for await notification in center.notifications(named: .GCControllerDidConnect) {
         guard !Task.isCancelled else { return }
         if let controller = notification.object as? GCController {
           configure(controller: controller)
@@ -118,8 +117,10 @@ internal class GameControllerManager {
         switch movementDirection {
         case .left:
           gameManager?.handleAction(.moveLeft)
+
         case .right:
           gameManager?.handleAction(.moveRight)
+
         case .none:
           break
         }
