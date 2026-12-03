@@ -7,6 +7,12 @@
 
 import SwiftUI
 
+private let blockCornerRadius: CGFloat = 3
+private let centeringDivisor: CGFloat = 2
+private let ghostOpacity: Double = 0.5
+private let ghostLineWidth: CGFloat = 1.5
+private let springDuration: Double = 0.12
+
 internal struct GameBoardView: View {
   private let rows: Int = 20
   private let columns: Int = 10
@@ -40,12 +46,12 @@ internal struct GameBoardView: View {
     ForEach(0..<rows, id: \.self) { row in
       ForEach(0..<columns, id: \.self) { column in
         if let cell = gameManager.gameBoard[safeRow: row, safeColumn: column], cell.isFilled {
-          RoundedRectangle(cornerRadius: 3)
+          RoundedRectangle(cornerRadius: blockCornerRadius)
             .fill(cell.color?.value ?? .clear)
             .frame(width: blockSize - 1, height: blockSize - 1)
             .position(
-              x: blockSize * CGFloat(column) + blockSize / 2,
-              y: blockSize * CGFloat(row) + blockSize / 2
+              x: blockSize * CGFloat(column) + blockSize / centeringDivisor,
+              y: blockSize * CGFloat(row) + blockSize / centeringDivisor
             )
         }
       }
@@ -59,12 +65,12 @@ internal struct GameBoardView: View {
     let ghostColor: Color = gameManager.currentTetromino.color.value
     ForEach(0..<ghostCells.count, id: \.self) { index in
       let cell: (row: Int, col: Int) = ghostCells[index]
-      RoundedRectangle(cornerRadius: 3)
-        .stroke(ghostColor.opacity(0.5), lineWidth: 1.5)
+      RoundedRectangle(cornerRadius: blockCornerRadius)
+        .stroke(ghostColor.opacity(ghostOpacity), lineWidth: ghostLineWidth)
         .frame(width: blockSize - 1, height: blockSize - 1)
         .position(
-          x: blockSize * CGFloat(cell.col) + blockSize / 2,
-          y: blockSize * CGFloat(cell.row) + blockSize / 2
+          x: blockSize * CGFloat(cell.col) + blockSize / centeringDivisor,
+          y: blockSize * CGFloat(cell.row) + blockSize / centeringDivisor
         )
     }
   }
@@ -82,15 +88,16 @@ internal struct GameBoardView: View {
           let rowInside: Bool = tetrominoRow >= 0 && tetrominoRow < CGFloat(rows)
 
           if columnInside, rowInside {
-            RoundedRectangle(cornerRadius: 3)
+            RoundedRectangle(cornerRadius: blockCornerRadius)
               .fill(tetromino.color.value)
               .frame(width: blockSize - 1, height: blockSize - 1)
               .position(
-                x: blockSize * tetrominoColumn + blockSize / 2 + horizontalDragOffset,
-                y: blockSize * tetrominoRow + blockSize / 2
+                x: blockSize * tetrominoColumn + blockSize / centeringDivisor
+                  + horizontalDragOffset,
+                y: blockSize * tetrominoRow + blockSize / centeringDivisor
               )
               .animation(
-                .interpolatingSpring(duration: 0.12, bounce: 0),
+                .interpolatingSpring(duration: springDuration, bounce: 0),
                 value: tetromino.position.row
               )
           }

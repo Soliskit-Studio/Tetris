@@ -7,6 +7,23 @@
 
 import SwiftUI
 
+private let minimumStandardDropInterval: TimeInterval = 0.25
+private let baseStandardDropInterval: TimeInterval = 0.7
+private let standardDropLevelStep: Double = 0.02
+private let minimumQuickDropInterval: TimeInterval = 0.03
+private let quickDropIntervalFactor: Double = 0.25
+private let upcomingTetrominoCount: Int = 3
+private let fallbackSpawnWidth: Int = 4
+private let spawnCenterDivisor: Int = 2
+private let doubleLineCount: Int = 2
+private let tripleLineCount: Int = 3
+private let tetrisLineCount: Int = 4
+private let singleLineScore: Int = 100
+private let doubleLineScore: Int = 300
+private let tripleLineScore: Int = 500
+private let tetrisScore: Int = 800
+private let scorePerLevel: Int = 1_000
+
 @MainActor
 @Observable
 internal class GameManager {
@@ -33,11 +50,14 @@ internal class GameManager {
   internal var level: Int = 1
   private var standardDropInterval: TimeInterval {
     // Base interval decreases slightly with level, clamped to a sensible minimum
-    max(0.25, 0.7 - (0.02 * Double(level - 1)))
+    max(
+      minimumStandardDropInterval,
+      baseStandardDropInterval - (standardDropLevelStep * Double(level - 1))
+    )
   }
   private var quickDropInterval: TimeInterval {
     // Soft drop should be faster than standard but not instant
-    max(0.03, standardDropInterval * 0.25)
+    max(minimumQuickDropInterval, standardDropInterval * quickDropIntervalFactor)
   }
 
   private var isOnSurface: Bool {
@@ -76,15 +96,15 @@ internal class GameManager {
   // MARK: - Initialization
   internal init() {
     currentTetromino = TetrominoFactory.generate()
-    nextTetrominos = (0..<3).map { _ in TetrominoFactory.generate() }
+    nextTetrominos = (0..<upcomingTetrominoCount).map { _ in TetrominoFactory.generate() }
     gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
     gameControllerManager = GameControllerManager(gameManager: self)
   }
 
   // MARK: - Spawn Position
   internal func spawnPositionFor(_ tetromino: Tetromino) -> Position {
-    let width: Int = tetromino.shape.first?.count ?? 4
-    let spawnColumn: Int = max(0, (columns - width) / 2)
+    let width: Int = tetromino.shape.first?.count ?? fallbackSpawnWidth
+    let spawnColumn: Int = max(0, (columns - width) / spawnCenterDivisor)
     let spawnRow: Int = 0
     return Position(row: spawnRow, column: spawnColumn)
   }
@@ -180,7 +200,12 @@ internal class GameManager {
 
   // MARK: - Board Management
   internal func clearFullRows() {
-    let scores: [Int: Int] = [1: 100, 2: 300, 3: 500, 4: 800]
+    let scores: [Int: Int] = [
+      1: singleLineScore,
+      doubleLineCount: doubleLineScore,
+      tripleLineCount: tripleLineScore,
+      tetrisLineCount: tetrisScore,
+    ]
     let completedLineIndices: [Int] = gameBoard.indices.filter { row in
       gameBoard[row].allSatisfy { $0.isFilled }
     }
@@ -196,7 +221,7 @@ internal class GameManager {
     )
     gameBoard.insert(contentsOf: newLines, at: 0)
     score += scores[completedLineIndices.count, default: 0]
-    level = score / 1_000 + 1
+    level = score / scorePerLevel + 1
     if score > highScore {
       highScore = score
     }
