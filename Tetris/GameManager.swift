@@ -16,8 +16,8 @@ internal class GameManager {
   @AppStorage("isSessionSaved")
   @ObservationIgnored internal var isSessionSaved: Bool = false
   private var gameControllerManager: GameControllerManager?
-  private let rows: Int = 20
-  private let columns: Int = 10
+  internal let rows: Int = 20
+  internal let columns: Int = 10
   private var gameLoopTask: Task<Void, Never>?
   private var lockDelayTask: Task<Void, Never>?
   private var lockDelayResetCount: Int = 0
