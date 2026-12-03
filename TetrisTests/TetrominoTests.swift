@@ -122,8 +122,8 @@ internal struct TetrominoTests {
 
   @Test
   internal func identifiableHasUniqueIds() {
-    let a: Tetromino = TetrominoFactory.generate()
-    let b: Tetromino = TetrominoFactory.generate()
-    #expect(a.id != b.id)
+    let first: Tetromino = TetrominoFactory.generate()
+    let second: Tetromino = TetrominoFactory.generate()
+    #expect(first.id != second.id)
   }
 }

@@ -16,14 +16,14 @@ internal struct GridLinesView: View {
   internal var body: some View {
     Path { path in
       for column in 1..<columns {
-        let x: CGFloat = blockSize * CGFloat(column)
-        path.move(to: CGPoint(x: x, y: 0))
-        path.addLine(to: CGPoint(x: x, y: boardHeight))
+        let xPosition: CGFloat = blockSize * CGFloat(column)
+        path.move(to: CGPoint(x: xPosition, y: 0))
+        path.addLine(to: CGPoint(x: xPosition, y: boardHeight))
       }
       for row in 1..<rows {
-        let y: CGFloat = blockSize * CGFloat(row)
-        path.move(to: CGPoint(x: 0, y: y))
-        path.addLine(to: CGPoint(x: boardWidth, y: y))
+        let yPosition: CGFloat = blockSize * CGFloat(row)
+        path.move(to: CGPoint(x: 0, y: yPosition))
+        path.addLine(to: CGPoint(x: boardWidth, y: yPosition))
       }
     }
     .stroke(Color.white.opacity(0.15), lineWidth: 0.5)

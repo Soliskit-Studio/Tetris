@@ -19,16 +19,16 @@ internal enum ModelTests {
   internal struct PositionTests {
     @Test
     internal func equality() {
-      let a: Position = Position(row: 3, column: 7)
-      let b: Position = Position(row: 3, column: 7)
-      #expect(a == b)
+      let first: Position = Position(row: 3, column: 7)
+      let second: Position = Position(row: 3, column: 7)
+      #expect(first == second)
     }
 
     @Test
     internal func inequality() {
-      let a: Position = Position(row: 3, column: 7)
-      let b: Position = Position(row: 4, column: 7)
-      #expect(a != b)
+      let first: Position = Position(row: 3, column: 7)
+      let second: Position = Position(row: 4, column: 7)
+      #expect(first != second)
     }
 
     @Test
@@ -61,9 +61,9 @@ internal enum ModelTests {
 
     @Test
     internal func equality() {
-      let a: GameCell = GameCell(isFilled: true, color: CustomColor(from: .blue))
-      let b: GameCell = GameCell(isFilled: true, color: CustomColor(from: .blue))
-      #expect(a == b)
+      let first: GameCell = GameCell(isFilled: true, color: CustomColor(from: .blue))
+      let second: GameCell = GameCell(isFilled: true, color: CustomColor(from: .blue))
+      #expect(first == second)
     }
 
     @Test
@@ -98,16 +98,16 @@ internal enum ModelTests {
 
     @Test
     internal func equality() {
-      let a: CustomColor = CustomColor(from: .purple)
-      let b: CustomColor = CustomColor(from: .purple)
-      #expect(a == b)
+      let first: CustomColor = CustomColor(from: .purple)
+      let second: CustomColor = CustomColor(from: .purple)
+      #expect(first == second)
     }
 
     @Test
     internal func inequality() {
-      let a: CustomColor = CustomColor(from: .red)
-      let b: CustomColor = CustomColor(from: .blue)
-      #expect(a != b)
+      let first: CustomColor = CustomColor(from: .red)
+      let second: CustomColor = CustomColor(from: .blue)
+      #expect(first != second)
     }
 
     @Test
