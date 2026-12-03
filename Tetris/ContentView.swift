@@ -7,6 +7,25 @@
 
 import SwiftUI
 
+private let mainStackSpacing: CGFloat = 16
+private let meshGridSize: Int = 3
+private let meshMidpoint: Float = 0.5
+private let headerSpacing: CGFloat = 4
+private let previewSpacing: CGFloat = 4
+private let headerHorizontalPadding: CGFloat = 24
+private let headerVerticalPadding: CGFloat = 12
+private let largePreviewSize: CGFloat = 60
+private let smallPreviewSize: CGFloat = 44
+private let upcomingTetrominoCount: Int = 3
+private let dimmedPreviewOpacity: Double = 0.6
+private let boardAspectRatio: CGFloat = 0.5
+private let boardColumnCount: Int = 10
+private let boardPadding: CGFloat = 8
+private let boardCornerRadius: CGFloat = 20
+private let dragThreshold: CGFloat = 3
+private let halfCellFactor: CGFloat = 0.5
+private let resetSpringDuration: Double = 0.08
+
 internal struct ContentView: View {
   @State private var gameManager: GameManager = GameManager()
   @AppStorage("highScore")
@@ -21,7 +40,7 @@ internal struct ContentView: View {
       backgroundGradient
 
       GlassEffectContainer {
-        VStack(spacing: 16) {
+        VStack(spacing: mainStackSpacing) {
           scoreHeader
           previewRow
           boardView
@@ -43,12 +62,12 @@ internal struct ContentView: View {
 
   private var backgroundGradient: some View {
     MeshGradient(
-      width: 3,
-      height: 3,
+      width: meshGridSize,
+      height: meshGridSize,
       points: [
-        SIMD2(0.0, 0.0), SIMD2(0.5, 0.0), SIMD2(1.0, 0.0),
-        SIMD2(0.0, 0.5), SIMD2(0.5, 0.5), SIMD2(1.0, 0.5),
-        SIMD2(0.0, 1.0), SIMD2(0.5, 1.0), SIMD2(1.0, 1.0),
+        SIMD2(0.0, 0.0), SIMD2(meshMidpoint, 0.0), SIMD2(1.0, 0.0),
+        SIMD2(0.0, meshMidpoint), SIMD2(meshMidpoint, meshMidpoint), SIMD2(1.0, meshMidpoint),
+        SIMD2(0.0, 1.0), SIMD2(meshMidpoint, 1.0), SIMD2(1.0, 1.0),
       ],
       colors: [
         .indigo, .purple, .blue,
@@ -60,32 +79,34 @@ internal struct ContentView: View {
   }
 
   private var scoreHeader: some View {
-    VStack(spacing: 4) {
+    VStack(spacing: headerSpacing) {
       Text("Score: \(gameManager.score)")
         .font(.title2.bold().monospacedDigit())
       Text("High Score: \(highScore)")
         .font(.caption.monospacedDigit())
     }
     .foregroundStyle(.white)
-    .padding(.horizontal, 24)
-    .padding(.vertical, 12)
+    .padding(.horizontal, headerHorizontalPadding)
+    .padding(.vertical, headerVerticalPadding)
     .glassEffect(.regular, in: .capsule)
   }
 
   private var previewRow: some View {
     HStack(alignment: .top) {
-      TetrominoPreview(tetromino: gameManager.heldTetromino, size: 60)
+      TetrominoPreview(tetromino: gameManager.heldTetromino, size: largePreviewSize)
         .onTapGesture {
           gameManager.handleAction(.hold)
         }
       Spacer()
-      HStack(spacing: 4) {
+      HStack(spacing: previewSpacing) {
         ForEach(
-          Array(gameManager.nextTetrominos.prefix(3).enumerated()),
+          Array(gameManager.nextTetrominos.prefix(upcomingTetrominoCount).enumerated()),
           id: \.element.id
         ) { index, tetromino in
-          TetrominoPreview(tetromino: tetromino, size: index == 0 ? 60 : 44)
-            .opacity(index == 0 ? 1.0 : 0.6)
+          TetrominoPreview(
+            tetromino: tetromino, size: index == 0 ? largePreviewSize : smallPreviewSize
+          )
+          .opacity(index == 0 ? 1.0 : dimmedPreviewOpacity)
         }
       }
     }
@@ -93,16 +114,16 @@ internal struct ContentView: View {
 
   private var boardView: some View {
     GameBoardView(gameManager: gameManager, horizontalDragOffset: horizontalDragOffset)
-      .aspectRatio(0.5, contentMode: .fit)
+      .aspectRatio(boardAspectRatio, contentMode: .fit)
       .onGeometryChange(for: CGFloat.self) { proxy in
-        proxy.size.width / 10
+        proxy.size.width / CGFloat(boardColumnCount)
       } action: { newValue in
         cellWidth = newValue
       }
-      .padding(8)
-      .glassEffect(.regular, in: .rect(cornerRadius: 20))
+      .padding(boardPadding)
+      .glassEffect(.regular, in: .rect(cornerRadius: boardCornerRadius))
       .gesture(
-        DragGesture(minimumDistance: 3)
+        DragGesture(minimumDistance: dragThreshold)
           .onChanged { gesture in
             handleDragChange(gesture)
           }
@@ -129,7 +150,9 @@ internal struct ContentView: View {
     // Fractional offset within the current cell for smooth visual tracking
     let fractional: CGFloat =
       gesture.translation.width - CGFloat(dragCellOffset) * cellWidth
-    let clamped: CGFloat = max(-cellWidth * 0.5, min(cellWidth * 0.5, fractional))
+    let clamped: CGFloat = max(
+      -cellWidth * halfCellFactor, min(cellWidth * halfCellFactor, fractional)
+    )
 
     // Clamp further so the piece doesn't visually leave the board
     let tetromino: Tetromino = gameManager.currentTetromino
@@ -146,7 +169,7 @@ internal struct ContentView: View {
     let leftPixelMargin: CGFloat =
       CGFloat(tetromino.position.column + leftmostCol) * cellWidth
     let rightPixelMargin: CGFloat =
-      (CGFloat(10 - 1 - (tetromino.position.column + rightmostCol))) * cellWidth
+      (CGFloat(boardColumnCount - 1 - (tetromino.position.column + rightmostCol))) * cellWidth
     horizontalDragOffset = max(-leftPixelMargin, min(rightPixelMargin, clamped))
 
     let newRowOffset: Int = max(0, Int(gesture.translation.height / cellWidth))
@@ -162,7 +185,7 @@ internal struct ContentView: View {
   private func handleDragEnd() {
     dragCellOffset = 0
     dragRowOffset = 0
-    withAnimation(.interpolatingSpring(duration: 0.08, bounce: 0)) {
+    withAnimation(.interpolatingSpring(duration: resetSpringDuration, bounce: 0)) {
       horizontalDragOffset = 0
     }
   }
