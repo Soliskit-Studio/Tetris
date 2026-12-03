@@ -7,6 +7,10 @@
 
 import SwiftUI
 
+private let twoCellKickOffset: Int = 2
+private let initialSpawnColumn: Int = 3
+private let oPieceInitialSpawnColumn: Int = 4
+
 @MainActor
 internal enum TetrominoFactory {
 
@@ -21,22 +25,22 @@ internal enum TetrominoFactory {
     // 0→R
     [
       Position(row: 0, column: 0), Position(row: 0, column: -1), Position(row: -1, column: -1),
-      Position(row: 2, column: 0), Position(row: 2, column: -1),
+      Position(row: twoCellKickOffset, column: 0), Position(row: twoCellKickOffset, column: -1),
     ],
     // R→2
     [
       Position(row: 0, column: 0), Position(row: 0, column: 1), Position(row: 1, column: 1),
-      Position(row: -2, column: 0), Position(row: -2, column: 1),
+      Position(row: -twoCellKickOffset, column: 0), Position(row: -twoCellKickOffset, column: 1),
     ],
     // 2→L
     [
       Position(row: 0, column: 0), Position(row: 0, column: 1), Position(row: -1, column: 1),
-      Position(row: 2, column: 0), Position(row: 2, column: 1),
+      Position(row: twoCellKickOffset, column: 0), Position(row: twoCellKickOffset, column: 1),
     ],
     // L→0
     [
       Position(row: 0, column: 0), Position(row: 0, column: -1), Position(row: 1, column: -1),
-      Position(row: -2, column: 0), Position(row: -2, column: -1),
+      Position(row: -twoCellKickOffset, column: 0), Position(row: -twoCellKickOffset, column: -1),
     ],
   ]
 
@@ -44,23 +48,27 @@ internal enum TetrominoFactory {
   private static let iWallKicks: [[Position]] = [
     // 0→R
     [
-      Position(row: 0, column: 0), Position(row: 0, column: -2), Position(row: 0, column: 1),
-      Position(row: 1, column: -2), Position(row: -2, column: 1),
+      Position(row: 0, column: 0), Position(row: 0, column: -twoCellKickOffset),
+      Position(row: 0, column: 1),
+      Position(row: 1, column: -twoCellKickOffset), Position(row: -twoCellKickOffset, column: 1),
     ],
     // R→2
     [
-      Position(row: 0, column: 0), Position(row: 0, column: -1), Position(row: 0, column: 2),
-      Position(row: -2, column: -1), Position(row: 1, column: 2),
+      Position(row: 0, column: 0), Position(row: 0, column: -1),
+      Position(row: 0, column: twoCellKickOffset),
+      Position(row: -twoCellKickOffset, column: -1), Position(row: 1, column: twoCellKickOffset),
     ],
     // 2→L
     [
-      Position(row: 0, column: 0), Position(row: 0, column: 2), Position(row: 0, column: -1),
-      Position(row: -1, column: 2), Position(row: 2, column: -1),
+      Position(row: 0, column: 0), Position(row: 0, column: twoCellKickOffset),
+      Position(row: 0, column: -1),
+      Position(row: -1, column: twoCellKickOffset), Position(row: twoCellKickOffset, column: -1),
     ],
     // L→0
     [
-      Position(row: 0, column: 0), Position(row: 0, column: 1), Position(row: 0, column: -2),
-      Position(row: 2, column: 1), Position(row: -1, column: -2),
+      Position(row: 0, column: 0), Position(row: 0, column: 1),
+      Position(row: 0, column: -twoCellKickOffset),
+      Position(row: twoCellKickOffset, column: 1), Position(row: -1, column: -twoCellKickOffset),
     ],
   ]
 
@@ -83,7 +91,7 @@ internal enum TetrominoFactory {
         [false, false, false, false],
       ],
       color: CustomColor(from: .cyan),
-      position: Position(row: 0, column: 3),
+      position: Position(row: 0, column: initialSpawnColumn),
       rotations: [
         [
           [false, false, false, false], [true, true, true, true], [false, false, false, false],
@@ -111,7 +119,7 @@ internal enum TetrominoFactory {
     Tetromino(
       shape: [[true, true], [true, true]],
       color: CustomColor(from: .yellow),
-      position: Position(row: 0, column: 4),
+      position: Position(row: 0, column: oPieceInitialSpawnColumn),
       rotations: [
         [[true, true], [true, true]]
       ],
@@ -126,7 +134,7 @@ internal enum TetrominoFactory {
     Tetromino(
       shape: [[false, true, false], [true, true, true], [false, false, false]],
       color: CustomColor(from: .purple),
-      position: Position(row: 0, column: 3),
+      position: Position(row: 0, column: initialSpawnColumn),
       rotations: [
         [[false, true, false], [true, true, true], [false, false, false]],
         [[false, true, false], [false, true, true], [false, true, false]],
@@ -142,7 +150,7 @@ internal enum TetrominoFactory {
     Tetromino(
       shape: [[false, true, true], [true, true, false], [false, false, false]],
       color: CustomColor(from: .green),
-      position: Position(row: 0, column: 3),
+      position: Position(row: 0, column: initialSpawnColumn),
       rotations: [
         [[false, true, true], [true, true, false], [false, false, false]],
         [[false, true, false], [false, true, true], [false, false, true]],
@@ -158,7 +166,7 @@ internal enum TetrominoFactory {
     Tetromino(
       shape: [[true, true, false], [false, true, true], [false, false, false]],
       color: CustomColor(from: .red),
-      position: Position(row: 0, column: 3),
+      position: Position(row: 0, column: initialSpawnColumn),
       rotations: [
         [[true, true, false], [false, true, true], [false, false, false]],
         [[false, false, true], [false, true, true], [false, true, false]],
@@ -174,7 +182,7 @@ internal enum TetrominoFactory {
     Tetromino(
       shape: [[true, false, false], [true, true, true], [false, false, false]],
       color: CustomColor(from: .blue),
-      position: Position(row: 0, column: 3),
+      position: Position(row: 0, column: initialSpawnColumn),
       rotations: [
         [[true, false, false], [true, true, true], [false, false, false]],
         [[false, true, true], [false, true, false], [false, true, false]],
@@ -190,7 +198,7 @@ internal enum TetrominoFactory {
     Tetromino(
       shape: [[false, false, true], [true, true, true], [false, false, false]],
       color: CustomColor(from: .orange),
-      position: Position(row: 0, column: 3),
+      position: Position(row: 0, column: initialSpawnColumn),
       rotations: [
         [[false, false, true], [true, true, true], [false, false, false]],
         [[false, true, false], [false, true, false], [false, true, true]],
