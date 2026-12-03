@@ -18,30 +18,35 @@ internal struct TetrominoTests {
     count: 20
   )
 
-  @Test internal func fitsWithinEmptyBoard() {
+  @Test
+  internal func fitsWithinEmptyBoard() {
     let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(tetromino.fitsWithin(gameBoard: emptyBoard))
   }
 
-  @Test internal func doesNotFitBelowBoard() {
+  @Test
+  internal func doesNotFitBelowBoard() {
     var tetromino: Tetromino = TetrominoFactory.generate()
     tetromino.position = Position(row: 20, column: 4)
     #expect(!tetromino.fitsWithin(gameBoard: emptyBoard))
   }
 
-  @Test internal func doesNotFitLeftOfBoard() {
+  @Test
+  internal func doesNotFitLeftOfBoard() {
     var tetromino: Tetromino = TetrominoFactory.generate()
     tetromino.position = Position(row: 0, column: -5)
     #expect(!tetromino.fitsWithin(gameBoard: emptyBoard))
   }
 
-  @Test internal func doesNotFitRightOfBoard() {
+  @Test
+  internal func doesNotFitRightOfBoard() {
     var tetromino: Tetromino = TetrominoFactory.generate()
     tetromino.position = Position(row: 0, column: 12)
     #expect(!tetromino.fitsWithin(gameBoard: emptyBoard))
   }
 
-  @Test internal func doesNotFitOnFilledCell() {
+  @Test
+  internal func doesNotFitOnFilledCell() {
     var board: [[GameCell]] = emptyBoard
     board[1][4] = GameCell(isFilled: true, color: CustomColor(from: .red))
 
@@ -55,7 +60,8 @@ internal struct TetrominoTests {
     #expect(!tetromino.fitsWithin(gameBoard: board))
   }
 
-  @Test internal func fitsOnEmptyCellNextToFilledCell() {
+  @Test
+  internal func fitsOnEmptyCellNextToFilledCell() {
     var board: [[GameCell]] = emptyBoard
     board[1][4] = GameCell(isFilled: true, color: CustomColor(from: .red))
 
@@ -69,7 +75,8 @@ internal struct TetrominoTests {
     #expect(tetromino.fitsWithin(gameBoard: board))
   }
 
-  @Test internal func rotationChangesShape() {
+  @Test
+  internal func rotationChangesShape() {
     var tetromino: Tetromino = Tetromino(
       shape: [
         [false, true, false],
@@ -98,7 +105,8 @@ internal struct TetrominoTests {
     #expect(tetromino.rotationState == 1)
   }
 
-  @Test internal func rotationCyclesBackToOriginal() {
+  @Test
+  internal func rotationCyclesBackToOriginal() {
     var tetromino: Tetromino = Tetromino(
       shape: [[true, true], [true, true]],
       color: CustomColor(from: .yellow),
@@ -112,7 +120,8 @@ internal struct TetrominoTests {
     #expect(tetromino.shape == originalShape)
   }
 
-  @Test internal func identifiableHasUniqueIds() {
+  @Test
+  internal func identifiableHasUniqueIds() {
     let a: Tetromino = TetrominoFactory.generate()
     let b: Tetromino = TetrominoFactory.generate()
     #expect(a.id != b.id)

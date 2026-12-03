@@ -33,10 +33,14 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
   internal func fitsWithin(gameBoard: [[GameCell]]) -> Bool {
     !shape.enumerated().contains { rowIndex, row in
       row.enumerated().contains { columnIndex, block in
-        guard block else { return false }
+        guard block else {
+          return false
+        }
         let boardX: Int = position.column + columnIndex
         let boardY: Int = position.row + rowIndex
-        guard let cell = gameBoard[safeRow: boardY, safeColumn: boardX] else { return true }
+        guard let cell = gameBoard[safeRow: boardY, safeColumn: boardX] else {
+          return true
+        }
         return cell.isFilled
       }
     }
@@ -51,12 +55,15 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
   internal mutating func rotate(gameBoard: [[GameCell]]) {
     let clockwiseRotationState: Int = (rotationState + 1) % rotations.count
     let clockwiseShape: [[Bool]] = rotations[clockwiseRotationState]
-    let clockwiseTestPositions: [Position] = wallKickData[rotationState].map {
-      Position(row: position.row + $0.row, column: position.column + $0.column)
+    let clockwiseTestPositions: [Position] = wallKickData[rotationState].map { kick in
+      Position(row: position.row + kick.row, column: position.column + kick.column)
     }
-    if let validClockwisePosition = clockwiseTestPositions.first(where: {
+    if let validClockwisePosition = clockwiseTestPositions.first(where: { testPosition in
       Self(
-        shape: clockwiseShape, color: color, position: $0, rotations: rotations,
+        shape: clockwiseShape,
+        color: color,
+        position: testPosition,
+        rotations: rotations,
         wallKickData: wallKickData
       )
       .fitsWithin(gameBoard: gameBoard)
@@ -70,21 +77,23 @@ internal struct Tetromino: Identifiable, Equatable, Codable, Sendable {
     let counterClockwiseRotationState: Int = (rotationState - 1 + rotations.count) % rotations.count
     let counterClockwiseShape: [[Bool]] = rotations[counterClockwiseRotationState]
     let counterClockwiseKicks: [Position] = wallKickData[counterClockwiseRotationState]
-    let counterClockwiseTestPositions: [Position] = counterClockwiseKicks.map {
-      Position(row: position.row - $0.row, column: position.column - $0.column)
+    let counterClockwiseTestPositions: [Position] = counterClockwiseKicks.map { kick in
+      Position(row: position.row - kick.row, column: position.column - kick.column)
     }
 
-    for testPosition in counterClockwiseTestPositions {
-      if Self(
-        shape: counterClockwiseShape, color: color, position: testPosition, rotations: rotations,
+    if let validCounterPosition = counterClockwiseTestPositions.first(where: { testPosition in
+      Self(
+        shape: counterClockwiseShape,
+        color: color,
+        position: testPosition,
+        rotations: rotations,
         wallKickData: wallKickData
       )
-      .fitsWithin(gameBoard: gameBoard) {
-        shape = counterClockwiseShape
-        rotationState = counterClockwiseRotationState
-        position = testPosition
-        break
-      }
+      .fitsWithin(gameBoard: gameBoard)
+    }) {
+      shape = counterClockwiseShape
+      rotationState = counterClockwiseRotationState
+      position = validCounterPosition
     }
   }
 }

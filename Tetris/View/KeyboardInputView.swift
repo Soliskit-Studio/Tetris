@@ -27,6 +27,6 @@ internal struct KeyboardInputView: UIViewControllerRepresentable {
   internal func updateUIViewController(
     _: KeyboardInputViewController, context _: Context
   ) {
-
+    // Nothing to update; the controller is configured once when created.
   }
 }

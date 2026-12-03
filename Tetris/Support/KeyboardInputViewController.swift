@@ -19,38 +19,64 @@ internal class KeyboardInputViewController: UIViewController {
   override internal var keyCommands: [UIKeyCommand]? {
     [
       UIKeyCommand(
-        action: #selector(moveLeft), input: "a", modifierFlags: [],
-        discoverabilityTitle: "Move Piece Left"),
+        action: #selector(moveLeft),
+        input: "a",
+        modifierFlags: [],
+        discoverabilityTitle: "Move Piece Left"
+      ),
       UIKeyCommand(
-        action: #selector(moveRight), input: "d", modifierFlags: [],
-        discoverabilityTitle: "Move Piece Right"),
+        action: #selector(moveRight),
+        input: "d",
+        modifierFlags: [],
+        discoverabilityTitle: "Move Piece Right"
+      ),
       UIKeyCommand(
-        action: #selector(rotate), input: "w", modifierFlags: [], discoverabilityTitle: "Rotate"),
+        action: #selector(rotate),
+        input: "w",
+        modifierFlags: [],
+        discoverabilityTitle: "Rotate"
+      ),
       UIKeyCommand(
-        action: #selector(drop), input: "s", modifierFlags: [], discoverabilityTitle: "Drop Piece"),
+        action: #selector(drop),
+        input: "s",
+        modifierFlags: [],
+        discoverabilityTitle: "Drop Piece"
+      ),
       UIKeyCommand(
-        action: #selector(hold), input: "h", modifierFlags: [],
-        discoverabilityTitle: "Hold or Switch Piece"),
+        action: #selector(hold),
+        input: "h",
+        modifierFlags: [],
+        discoverabilityTitle: "Hold or Switch Piece"
+      ),
     ]
   }
 
-  @objc internal func moveLeft() {
+  @objc
+  internal func moveLeft() {
     moveLeftAction?()
   }
 
-  @objc internal func moveRight() {
+  @objc
+  internal func moveRight() {
     moveRightAction?()
   }
 
-  @objc internal func rotate() {
+  @objc
+  internal func rotate() {
     rotateAction?()
   }
 
-  @objc internal func drop() {
+  @objc
+  internal func drop() {
     dropAction?()
   }
 
-  @objc internal func hold() {
+  @objc
+  internal func hold() {
     holdAction?()
+  }
+
+  deinit {
+    // No cleanup required; this controller only forwards key actions.
   }
 }

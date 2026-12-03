@@ -16,7 +16,9 @@ internal struct TetrominoPreview: View {
   internal var body: some View {
     GeometryReader { geometry in
       let blockSize: CGFloat = min(
-        geometry.size.width / CGFloat(columns), geometry.size.height / CGFloat(rows))
+        geometry.size.width / CGFloat(columns),
+        geometry.size.height / CGFloat(rows)
+      )
       let boardWidth: CGFloat = blockSize * CGFloat(columns)
       let boardHeight: CGFloat = blockSize * CGFloat(rows)
 
@@ -33,7 +35,8 @@ internal struct TetrominoPreview: View {
                   .frame(width: blockSize - 1, height: blockSize - 1)
                   .offset(
                     x: blockSize * CGFloat(column) + xOffset - boardWidth / 2 + blockSize / 2,
-                    y: blockSize * CGFloat(row) + yOffset - boardHeight / 2 + blockSize / 2)
+                    y: blockSize * CGFloat(row) + yOffset - boardHeight / 2 + blockSize / 2
+                  )
               }
             }
           }

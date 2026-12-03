@@ -11,10 +11,10 @@ import SwiftUI
 @Observable
 internal class GameManager {
   // MARK: - Properties
-  @ObservationIgnored
-  @AppStorage("highScore") private var highScore: Int = 0
-  @ObservationIgnored
-  @AppStorage("isSessionSaved") private var isSessionSaved: Bool = false
+  @AppStorage("highScore")
+  @ObservationIgnored private var highScore: Int = 0
+  @AppStorage("isSessionSaved")
+  @ObservationIgnored internal var isSessionSaved: Bool = false
   private var gameControllerManager: GameControllerManager?
   private let rows: Int = 20
   private let columns: Int = 10
@@ -40,183 +40,14 @@ internal class GameManager {
     max(0.03, standardDropInterval * 0.25)
   }
 
-  // MARK: - Initialization
-  internal init() {
-    currentTetromino = TetrominoFactory.generate()
-    nextTetrominos = (0..<3).map { _ in TetrominoFactory.generate() }
-    gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
-    gameControllerManager = GameControllerManager(gameManager: self)
-  }
-
-  // MARK: - Spawn Position
-  private func spawnPositionFor(_ tetromino: Tetromino) -> Position {
-    let width: Int = tetromino.shape.first?.count ?? 4
-    let spawnColumn: Int = max(0, (columns - width) / 2)
-    let spawnRow: Int = 0
-    return Position(row: spawnRow, column: spawnColumn)
-  }
-
-  // MARK: - Game State Management
-  private func resetGameSession() {
-    state = .paused
-    gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
-    score = 0
-    level = 1
-    currentTetromino = TetrominoFactory.generate()
-    nextTetrominos = (0..<3).map { _ in TetrominoFactory.generate() }
-    heldTetromino = nil
-    canHoldTetromino = true
-    cancelLockDelay()
-    isSessionSaved = false
-  }
-
-  private func loadGameSession() {
-    guard isSessionSaved, let savedData = UserDefaults.standard.data(forKey: "savedGameSession"),
-      let session = try? JSONDecoder().decode(GameSession.self, from: savedData)
-    else {
-      // No valid saved session
-      isSessionSaved = false
-      return
-    }
-    state = .paused
-    gameBoard = session.gameBoard
-    score = session.score
-    level = session.level
-    currentTetromino = session.currentTetromino
-    nextTetrominos = session.nextTetrominos
-    heldTetromino = session.heldTetromino
-    canHoldTetromino = session.canHoldTetromino
-  }
-
-  private func saveGameSession() {
-    let gameSession: GameSession = GameSession(
-      gameBoard: gameBoard, score: score, level: level, currentTetromino: currentTetromino,
-      nextTetrominos: nextTetrominos, heldTetromino: heldTetromino,
-      canHoldTetromino: canHoldTetromino)
-    if let encodedData = try? JSONEncoder().encode(gameSession) {
-      UserDefaults.standard.set(encodedData, forKey: "savedGameSession")
-      isSessionSaved = true
-    } else {
-      isSessionSaved = false
-    }
-  }
-
-  // MARK: - Tetromino Management
-  private func generateNextTetromino() {
-    currentTetromino = nextTetrominos.removeFirst()
-    nextTetrominos.append(TetrominoFactory.generate())
-    canHoldTetromino = true
-    cancelLockDelay()
-
-    currentTetromino.shape = currentTetromino.rotations[0]
-    currentTetromino.rotationState = 0
-    currentTetromino.position = spawnPositionFor(currentTetromino)
-
-    if !isValidTetrominoPosition(tetromino: currentTetromino, at: currentTetromino.position) {
-      state = .gameOver
-      isSessionSaved = false
-      stopGameLoop()
-    }
-  }
-
-  private func dropTetromino(isSoftDropping: Bool = false) {
-    guard state == .playing else { return }
-    let newPosition: Position = Position(
-      row: currentTetromino.position.row + 1, column: currentTetromino.position.column)
-    if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
-      currentTetromino.position = newPosition
-      cancelLockDelay()
-    } else if lockDelayTask == nil {
-      // Piece hit the surface for the first time — start lock delay
-      startLockDelay()
-    }
-    // Keep gravity running so piece falls if surface disappears
-    if state == .playing {
-      startGameLoop(withSoftDrop: isSoftDropping)
-    }
-  }
-
-  // MARK: - Lock Delay
-
   private var isOnSurface: Bool {
     let below: Position = Position(
-      row: currentTetromino.position.row + 1, column: currentTetromino.position.column)
+      row: currentTetromino.position.row + 1,
+      column: currentTetromino.position.column
+    )
     return !isValidTetrominoPosition(tetromino: currentTetromino, at: below)
   }
 
-  private func startLockDelay() {
-    lockDelayTask?.cancel()
-    lockDelayTask = Task {
-      try? await Task.sleep(for: .seconds(lockDelayInterval))
-      guard !Task.isCancelled, state == .playing else { return }
-      lockTetrominoInPlace()
-      clearFullRows()
-      generateNextTetromino()
-      if state == .playing { startGameLoop() }
-    }
-  }
-
-  private func resetLockDelay() {
-    guard lockDelayTask != nil else { return }
-    if isOnSurface {
-      if lockDelayResetCount < maxLockDelayResets {
-        lockDelayResetCount += 1
-        startLockDelay()
-      }
-    } else {
-      cancelLockDelay()
-    }
-  }
-
-  private func cancelLockDelay() {
-    lockDelayTask?.cancel()
-    lockDelayTask = nil
-    lockDelayResetCount = 0
-  }
-
-  private func lockTetrominoInPlace() {
-    for (y, row) in currentTetromino.shape.enumerated() {
-      for (x, block) in row.enumerated() {
-        guard block else { continue }
-        let boardX: Int = currentTetromino.position.column + x
-        let boardY: Int = currentTetromino.position.row + y
-
-        if gameBoard[safeRow: boardY, safeColumn: boardX] != nil {
-          gameBoard[boardY][boardX] = GameCell(isFilled: true, color: currentTetromino.color)
-        }
-      }
-    }
-  }
-
-  // MARK: - Board Management
-  private func clearFullRows() {
-    let scores: [Int: Int] = [1: 100, 2: 300, 3: 500, 4: 800]
-    let completedLineIndices: [Int] = gameBoard.indices.filter { row in
-      gameBoard[row].allSatisfy { $0.isFilled }
-    }
-    guard !completedLineIndices.isEmpty else { return }
-    for index in completedLineIndices.reversed() {
-      gameBoard.remove(at: index)
-    }
-    let newLines: [[GameCell]] = Array(
-      repeating: Array(repeating: GameCell(), count: columns), count: completedLineIndices.count)
-    gameBoard.insert(contentsOf: newLines, at: 0)
-    score += scores[completedLineIndices.count]!
-    level = score / 1_000 + 1
-    if score > highScore {
-      highScore = score
-    }
-    saveGameSession()
-  }
-
-  private func isValidTetrominoPosition(tetromino: Tetromino, at position: Position) -> Bool {
-    let newTetromino: Tetromino = Tetromino(
-      shape: tetromino.shape, color: tetromino.color, position: position,
-      rotations: tetromino.rotations, wallKickData: tetromino.wallKickData)
-    return newTetromino.fitsWithin(gameBoard: gameBoard)
-  }
-
-  // MARK: - Ghost Piece
   /// A projection of the current tetromino at its landing position.
   internal var ghostTetromino: Tetromino {
     var ghost: Tetromino = Tetromino(
@@ -242,6 +73,149 @@ internal class GameManager {
     return ghost
   }
 
+  // MARK: - Initialization
+  internal init() {
+    currentTetromino = TetrominoFactory.generate()
+    nextTetrominos = (0..<3).map { _ in TetrominoFactory.generate() }
+    gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
+    gameControllerManager = GameControllerManager(gameManager: self)
+  }
+
+  // MARK: - Spawn Position
+  private func spawnPositionFor(_ tetromino: Tetromino) -> Position {
+    let width: Int = tetromino.shape.first?.count ?? 4
+    let spawnColumn: Int = max(0, (columns - width) / 2)
+    let spawnRow: Int = 0
+    return Position(row: spawnRow, column: spawnColumn)
+  }
+
+  // MARK: - Tetromino Management
+  private func generateNextTetromino() {
+    currentTetromino = nextTetrominos.removeFirst()
+    nextTetrominos.append(TetrominoFactory.generate())
+    canHoldTetromino = true
+    cancelLockDelay()
+
+    currentTetromino.shape = currentTetromino.rotations[0]
+    currentTetromino.rotationState = 0
+    currentTetromino.position = spawnPositionFor(currentTetromino)
+
+    if !isValidTetrominoPosition(tetromino: currentTetromino, at: currentTetromino.position) {
+      state = .gameOver
+      isSessionSaved = false
+      stopGameLoop()
+    }
+  }
+
+  private func dropTetromino(isSoftDropping: Bool = false) {
+    guard state == .playing else {
+      return
+    }
+    let newPosition: Position = Position(
+      row: currentTetromino.position.row + 1,
+      column: currentTetromino.position.column
+    )
+    if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
+      currentTetromino.position = newPosition
+      cancelLockDelay()
+    } else if lockDelayTask == nil {
+      // Piece hit the surface for the first time — start lock delay
+      startLockDelay()
+    }
+    // Keep gravity running so piece falls if surface disappears
+    if state == .playing {
+      startGameLoop(withSoftDrop: isSoftDropping)
+    }
+  }
+
+  // MARK: - Lock Delay
+
+  private func startLockDelay() {
+    lockDelayTask?.cancel()
+    lockDelayTask = Task {
+      try? await Task.sleep(for: .seconds(lockDelayInterval))
+      guard !Task.isCancelled, state == .playing else {
+        return
+      }
+      lockTetrominoInPlace()
+      clearFullRows()
+      generateNextTetromino()
+      if state == .playing { startGameLoop() }
+    }
+  }
+
+  private func resetLockDelay() {
+    guard lockDelayTask != nil else {
+      return
+    }
+    if isOnSurface {
+      if lockDelayResetCount < maxLockDelayResets {
+        lockDelayResetCount += 1
+        startLockDelay()
+      }
+    } else {
+      cancelLockDelay()
+    }
+  }
+
+  internal func cancelLockDelay() {
+    lockDelayTask?.cancel()
+    lockDelayTask = nil
+    lockDelayResetCount = 0
+  }
+
+  private func lockTetrominoInPlace() {
+    for (y, row) in currentTetromino.shape.enumerated() {
+      for (x, block) in row.enumerated() {
+        guard block else { continue }
+        let boardX: Int = currentTetromino.position.column + x
+        let boardY: Int = currentTetromino.position.row + y
+
+        if gameBoard[safeRow: boardY, safeColumn: boardX] != nil {
+          gameBoard[boardY][boardX] = GameCell(isFilled: true, color: currentTetromino.color)
+        }
+      }
+    }
+  }
+
+  // MARK: - Board Management
+  private func clearFullRows() {
+    let scores: [Int: Int] = [1: 100, 2: 300, 3: 500, 4: 800]
+    let completedLineIndices: [Int] = gameBoard.indices.filter { row in
+      gameBoard[row].allSatisfy { $0.isFilled }
+    }
+    guard !completedLineIndices.isEmpty else {
+      return
+    }
+    for index in completedLineIndices.reversed() {
+      gameBoard.remove(at: index)
+    }
+    let newLines: [[GameCell]] = Array(
+      repeating: Array(repeating: GameCell(), count: columns),
+      count: completedLineIndices.count
+    )
+    gameBoard.insert(contentsOf: newLines, at: 0)
+    score += scores[completedLineIndices.count, default: 0]
+    level = score / 1_000 + 1
+    if score > highScore {
+      highScore = score
+    }
+    saveGameSession()
+  }
+
+  private func isValidTetrominoPosition(tetromino: Tetromino, at position: Position) -> Bool {
+    let newTetromino: Tetromino = Tetromino(
+      shape: tetromino.shape,
+      color: tetromino.color,
+      position: position,
+      rotations: tetromino.rotations,
+      wallKickData: tetromino.wallKickData
+    )
+    return newTetromino.fitsWithin(gameBoard: gameBoard)
+  }
+
+  // MARK: - Ghost Piece
+
   /// Returns the board coordinates occupied by the ghost tetromino for rendering.
   internal func ghostCells() -> [(row: Int, col: Int)] {
     let g: Tetromino = ghostTetromino
@@ -264,7 +238,9 @@ internal class GameManager {
     let interval: TimeInterval = withSoftDrop ? quickDropInterval : standardDropInterval
     gameLoopTask = Task {
       try? await Task.sleep(for: .seconds(interval))
-      guard !Task.isCancelled, state == .playing else { return }
+      guard !Task.isCancelled, state == .playing else {
+        return
+      }
       dropTetromino()
     }
   }
@@ -313,10 +289,14 @@ internal class GameManager {
   }
 
   internal func softDrop() {
-    guard state == .playing else { return }
+    guard state == .playing else {
+      return
+    }
     stopGameLoop()
     let newPosition: Position = Position(
-      row: currentTetromino.position.row + 1, column: currentTetromino.position.column)
+      row: currentTetromino.position.row + 1,
+      column: currentTetromino.position.column
+    )
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
       cancelLockDelay()
@@ -329,7 +309,9 @@ internal class GameManager {
   }
 
   internal func hardDrop() {
-    guard state == .playing else { return }
+    guard state == .playing else {
+      return
+    }
     cancelLockDelay()
     // Move current piece to the ghost landing position instantly
     let g: Tetromino = ghostTetromino
@@ -343,9 +325,13 @@ internal class GameManager {
   }
 
   private func moveTetromino(horizontalBy deltaX: Int) {
-    guard state == .playing else { return }
+    guard state == .playing else {
+      return
+    }
     let newPosition: Position = Position(
-      row: currentTetromino.position.row, column: currentTetromino.position.column + deltaX)
+      row: currentTetromino.position.row,
+      column: currentTetromino.position.column + deltaX
+    )
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
       resetLockDelay()
@@ -356,7 +342,9 @@ internal class GameManager {
   }
 
   private func holdTetromino() {
-    guard state == .playing, canHoldTetromino else { return }
+    guard state == .playing, canHoldTetromino else {
+      return
+    }
     stopGameLoop()
     if var tetrominoToSwap = heldTetromino {
       // Reset held piece to spawn state
@@ -392,11 +380,17 @@ internal class GameManager {
   }
 
   private func rotateTetromino() {
-    guard state == .playing else { return }
+    guard state == .playing else {
+      return
+    }
     let previousState: Int = currentTetromino.rotationState
     currentTetromino.rotate(gameBoard: gameBoard)
     if currentTetromino.rotationState != previousState {
       resetLockDelay()
     }
+  }
+
+  deinit {
+    // GameManager lives for the app's lifetime; no cleanup is required.
   }
 }

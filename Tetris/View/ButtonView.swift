@@ -8,7 +8,8 @@
 import SwiftUI
 
 internal struct ButtonView: View {
-  @AppStorage("isSessionSaved") private var isSessionSaved: Bool = false
+  @AppStorage("isSessionSaved")
+  private var isSessionSaved: Bool = false
   internal var gameManager: GameManager
 
   internal var body: some View {
@@ -27,34 +28,42 @@ internal struct ButtonView: View {
       } else {
         Spacer()
         if gameManager.state == .paused {
-          Button(
-            action: {
-              gameManager.handleAction(.resume)
-            },
-            label: {
-              Image(systemName: "play.circle.fill")
-                .resizable().scaledToFit()
-                .frame(width: 50, height: 50)
-                .foregroundStyle(.white)
-            }
-          )
-          .glassEffect(.regular, in: .circle)
+          resumeButton
         } else if gameManager.state == .playing {
-          Button(
-            action: {
-              gameManager.handleAction(.pause)
-            },
-            label: {
-              Image(systemName: "pause.circle.fill")
-                .resizable().scaledToFit()
-                .frame(width: 50, height: 50)
-                .foregroundStyle(.white)
-            }
-          )
-          .glassEffect(.regular, in: .circle)
+          pauseButton
         }
       }
     }
+  }
+
+  private var resumeButton: some View {
+    Button(
+      action: {
+        gameManager.handleAction(.resume)
+      },
+      label: {
+        Image(systemName: "play.circle.fill")
+          .resizable().scaledToFit()
+          .frame(width: 50, height: 50)
+          .foregroundStyle(.white)
+      }
+    )
+    .glassEffect(.regular, in: .circle)
+  }
+
+  private var pauseButton: some View {
+    Button(
+      action: {
+        gameManager.handleAction(.pause)
+      },
+      label: {
+        Image(systemName: "pause.circle.fill")
+          .resizable().scaledToFit()
+          .frame(width: 50, height: 50)
+          .foregroundStyle(.white)
+      }
+    )
+    .glassEffect(.regular, in: .circle)
   }
 }
 

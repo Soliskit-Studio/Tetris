@@ -16,23 +16,23 @@ internal class GameControllerManager {
   private var softDropTask: Task<Void, Never>?
   private var softDropKeyTask: Task<Void, Never>?
 
+  /// DAS (Delayed Auto Shift) — initial delay before auto-repeat starts.
+  private let dasDelay: Duration = .milliseconds(167)
+  /// ARR (Auto Repeat Rate) — interval between repeated moves.
+  private let arrInterval: Duration = .milliseconds(33)
+
   internal init(gameManager: GameManager) {
     self.gameManager = gameManager
     setupControllers()
-  }
-
-  deinit {
-    connectionTask?.cancel()
-    movementTask?.cancel()
-    softDropTask?.cancel()
-    softDropKeyTask?.cancel()
   }
 
   private func setupControllers() {
     let center: NotificationCenter = NotificationCenter.default
     connectionTask = Task {
       for await notification in center.notifications(named: .GCControllerDidConnect) {
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else {
+          return
+        }
         if let controller = notification.object as? GCController {
           configure(controller: controller)
         }
@@ -53,57 +53,60 @@ internal class GameControllerManager {
       let xAxis: Float = gamepad.leftThumbstick.xAxis.value
       let yAxis: Float = gamepad.leftThumbstick.yAxis.value
       Task { @MainActor [weak self] in
-        guard let self else { return }
-        self.processInput(
-          menuPressed: menuPressed, bPressed: bPressed, xPressed: xPressed, aPressed: aPressed,
-          xAxis: xAxis, yAxis: yAxis)
+        guard let self else {
+          return
+        }
+        let input: ControllerInput = ControllerInput(
+          menuPressed: menuPressed,
+          bPressed: bPressed,
+          xPressed: xPressed,
+          aPressed: aPressed,
+          xAxis: xAxis,
+          yAxis: yAxis
+        )
+        self.processInput(input)
       }
     }
   }
 
-  private func processInput(
-    menuPressed: Bool, bPressed: Bool, xPressed: Bool, aPressed: Bool, xAxis: Float, yAxis: Float
-  ) {
-    if menuPressed {
+  private func processInput(_ input: ControllerInput) {
+    if input.menuPressed {
       if gameManager?.state == .playing {
         gameManager?.handleAction(.pause)
       } else if gameManager?.state == .paused {
         gameManager?.handleAction(.resume)
       }
     }
-    if bPressed {
+    if input.bPressed {
       gameManager?.handleAction(.rotate)
     }
-    if xPressed {
+    if input.xPressed {
       gameManager?.handleAction(.hold)
     }
 
-    if aPressed {
+    if input.aPressed {
       gameManager?.hardDrop()
     }
 
-    if yAxis < -0.5 {
+    if input.yAxis < -0.5 {
       startSoftDrop()
     } else {
       stopSoftDrop()
     }
 
-    if xAxis < -0.5 {
+    if input.xAxis < -0.5 {
       startMoving(.left)
-    } else if xAxis > 0.5 {
+    } else if input.xAxis > 0.5 {
       startMoving(.right)
     } else {
       stopMoving()
     }
   }
 
-  /// DAS (Delayed Auto Shift) — initial delay before auto-repeat starts.
-  private let dasDelay: Duration = .milliseconds(167)
-  /// ARR (Auto Repeat Rate) — interval between repeated moves.
-  private let arrInterval: Duration = .milliseconds(33)
-
   private func startMoving(_ direction: Direction) {
-    guard movementDirection != direction else { return }
+    guard movementDirection != direction else {
+      return
+    }
     movementDirection = direction
     movementTask?.cancel()
     let action: PlayerAction = direction == .left ? .moveLeft : .moveRight
@@ -111,7 +114,9 @@ internal class GameControllerManager {
     movementTask = Task {
       // DAS: initial delay before auto-repeat
       try? await Task.sleep(for: dasDelay)
-      guard !Task.isCancelled else { return }
+      guard !Task.isCancelled else {
+        return
+      }
       // ARR: fast repeat
       while !Task.isCancelled {
         switch movementDirection {
@@ -125,7 +130,9 @@ internal class GameControllerManager {
           break
         }
         try? await Task.sleep(for: arrInterval)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else {
+          return
+        }
       }
     }
   }
@@ -137,7 +144,9 @@ internal class GameControllerManager {
   }
 
   private func startSoftDrop() {
-    guard softDropTask == nil else { return }
+    guard softDropTask == nil else {
+      return
+    }
     softDropTask = Task { [weak self] in
       while !Task.isCancelled {
         try? await Task.sleep(for: .milliseconds(50))
@@ -161,7 +170,9 @@ internal class GameControllerManager {
   internal func handleKeyDownHardDrop() { gameManager?.hardDrop() }
 
   internal func startSoftDropKey() {
-    guard softDropKeyTask == nil else { return }
+    guard softDropKeyTask == nil else {
+      return
+    }
     softDropKeyTask = Task { [weak self] in
       while !Task.isCancelled {
         try? await Task.sleep(for: .milliseconds(50))
@@ -175,5 +186,12 @@ internal class GameControllerManager {
   internal func stopSoftDropKey() {
     softDropKeyTask?.cancel()
     softDropKeyTask = nil
+  }
+
+  deinit {
+    connectionTask?.cancel()
+    movementTask?.cancel()
+    softDropTask?.cancel()
+    softDropKeyTask?.cancel()
   }
 }

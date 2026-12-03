@@ -1,0 +1,60 @@
+//
+//  GameManager+Session.swift
+//  Tetris
+//
+//  Created by David Solis on 3/19/24.
+//
+
+import Foundation
+
+extension GameManager {
+  // MARK: - Game State Management
+  internal func resetGameSession() {
+    state = .paused
+    gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
+    score = 0
+    level = 1
+    currentTetromino = TetrominoFactory.generate()
+    nextTetrominos = (0..<3).map { _ in TetrominoFactory.generate() }
+    heldTetromino = nil
+    canHoldTetromino = true
+    cancelLockDelay()
+    isSessionSaved = false
+  }
+
+  internal func loadGameSession() {
+    guard isSessionSaved, let savedData = UserDefaults.standard.data(forKey: "savedGameSession"),
+      let session = try? JSONDecoder().decode(GameSession.self, from: savedData)
+    else {
+      // No valid saved session
+      isSessionSaved = false
+      return
+    }
+    state = .paused
+    gameBoard = session.gameBoard
+    score = session.score
+    level = session.level
+    currentTetromino = session.currentTetromino
+    nextTetrominos = session.nextTetrominos
+    heldTetromino = session.heldTetromino
+    canHoldTetromino = session.canHoldTetromino
+  }
+
+  internal func saveGameSession() {
+    let gameSession: GameSession = GameSession(
+      gameBoard: gameBoard,
+      score: score,
+      level: level,
+      currentTetromino: currentTetromino,
+      nextTetrominos: nextTetrominos,
+      heldTetromino: heldTetromino,
+      canHoldTetromino: canHoldTetromino
+    )
+    if let encodedData = try? JSONEncoder().encode(gameSession) {
+      UserDefaults.standard.set(encodedData, forKey: "savedGameSession")
+      isSessionSaved = true
+    } else {
+      isSessionSaved = false
+    }
+  }
+}
