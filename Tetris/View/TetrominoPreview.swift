@@ -7,6 +7,10 @@
 
 import SwiftUI
 
+private let centeringDivisor: CGFloat = 2
+private let blockCornerRadius: CGFloat = 3
+private let previewCornerRadius: CGFloat = 16
+
 internal struct TetrominoPreview: View {
   private let columns: Int = 6
   private let rows: Int = 6
@@ -24,18 +28,21 @@ internal struct TetrominoPreview: View {
 
       ZStack {
         if let shape = tetromino?.shape, let color = tetromino?.color.value {
-          let xOffset: CGFloat = (boardWidth - CGFloat(shape[0].count) * blockSize) / 2
-          let yOffset: CGFloat = (boardHeight - CGFloat(shape.count) * blockSize) / 2
+          let xOffset: CGFloat =
+            (boardWidth - CGFloat(shape[0].count) * blockSize) / centeringDivisor
+          let yOffset: CGFloat = (boardHeight - CGFloat(shape.count) * blockSize) / centeringDivisor
 
           ForEach(0..<shape.count, id: \.self) { row in
             ForEach(0..<shape[row].count, id: \.self) { column in
               if shape[row][column] {
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: blockCornerRadius)
                   .foregroundColor(color)
                   .frame(width: blockSize - 1, height: blockSize - 1)
                   .offset(
-                    x: blockSize * CGFloat(column) + xOffset - boardWidth / 2 + blockSize / 2,
-                    y: blockSize * CGFloat(row) + yOffset - boardHeight / 2 + blockSize / 2
+                    x: blockSize * CGFloat(column) + xOffset - boardWidth / centeringDivisor
+                      + blockSize / centeringDivisor,
+                    y: blockSize * CGFloat(row) + yOffset - boardHeight / centeringDivisor
+                      + blockSize / centeringDivisor
                   )
               }
             }
@@ -47,7 +54,7 @@ internal struct TetrominoPreview: View {
     .frame(width: size, height: size)
     .contentShape(Rectangle())
     .clipped()
-    .glassEffect(.regular, in: .rect(cornerRadius: 16))
+    .glassEffect(.regular, in: .rect(cornerRadius: previewCornerRadius))
   }
 }
 

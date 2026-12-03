@@ -7,6 +7,11 @@
 
 @preconcurrency import GameController
 
+private let stickThreshold: Float = 0.5
+private let dasDelayMilliseconds: Int = 167
+private let arrIntervalMilliseconds: Int = 33
+private let softDropIntervalMilliseconds: Int = 50
+
 @MainActor
 internal class GameControllerManager {
   internal weak var gameManager: GameManager?
@@ -17,9 +22,9 @@ internal class GameControllerManager {
   private var softDropKeyTask: Task<Void, Never>?
 
   /// DAS (Delayed Auto Shift) — initial delay before auto-repeat starts.
-  private let dasDelay: Duration = .milliseconds(167)
+  private let dasDelay: Duration = .milliseconds(dasDelayMilliseconds)
   /// ARR (Auto Repeat Rate) — interval between repeated moves.
-  private let arrInterval: Duration = .milliseconds(33)
+  private let arrInterval: Duration = .milliseconds(arrIntervalMilliseconds)
 
   internal init(gameManager: GameManager) {
     self.gameManager = gameManager
@@ -88,15 +93,15 @@ internal class GameControllerManager {
       gameManager?.hardDrop()
     }
 
-    if input.yAxis < -0.5 {
+    if input.yAxis < -stickThreshold {
       startSoftDrop()
     } else {
       stopSoftDrop()
     }
 
-    if input.xAxis < -0.5 {
+    if input.xAxis < -stickThreshold {
       startMoving(.left)
-    } else if input.xAxis > 0.5 {
+    } else if input.xAxis > stickThreshold {
       startMoving(.right)
     } else {
       stopMoving()
@@ -149,7 +154,7 @@ internal class GameControllerManager {
     }
     softDropTask = Task { [weak self] in
       while !Task.isCancelled {
-        try? await Task.sleep(for: .milliseconds(50))
+        try? await Task.sleep(for: .milliseconds(softDropIntervalMilliseconds))
         await MainActor.run { [weak self] in
           self?.gameManager?.softDrop()
         }
@@ -175,7 +180,7 @@ internal class GameControllerManager {
     }
     softDropKeyTask = Task { [weak self] in
       while !Task.isCancelled {
-        try? await Task.sleep(for: .milliseconds(50))
+        try? await Task.sleep(for: .milliseconds(softDropIntervalMilliseconds))
         await MainActor.run { [weak self] in
           self?.gameManager?.softDrop()
         }
