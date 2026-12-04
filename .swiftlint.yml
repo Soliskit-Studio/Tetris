@@ -186,6 +186,7 @@ indentation_width:
 # file names. The rule strips the suffix by position before comparing to
 # declared types, so a generic CamelCase pattern would strip real type
 # names too - new suffix words are added to this list explicitly as they
-# appear.
+# appear. Controls and Session apply only after GameManager, so the
+# GameSession type file keeps matching its own type.
 file_name:
-  suffix_pattern: '(Controls|Session|Reads|Mutations)'
+  suffix_pattern: '((?<=GameManager)(Controls|Session)|Reads|Mutations)'
