@@ -1,5 +1,5 @@
 //
-//  GameManager+Session.swift
+//  GameManagerSession.swift
 //  Tetris
 //
 //  Created by David Solis on 3/19/24.

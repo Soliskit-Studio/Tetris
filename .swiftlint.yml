@@ -182,10 +182,10 @@ indentation_width:
 
 # David Solis: file_name stays ON and tied to a type or extension
 # declared in the file. The suffix after the type name may be a curated
-# CamelCase word (e.g. SharingControllerReads.swift) as well as the
-# default Type+Suffix form; David rejected '+' in new file names. The
-# rule strips the suffix by position before comparing to declared types,
-# so a generic CamelCase pattern would strip real type names too - new
-# suffix words are added to this list explicitly as they appear.
+# CamelCase word (e.g. GameManagerSession.swift); David rejected '+' in
+# file names. The rule strips the suffix by position before comparing to
+# declared types, so a generic CamelCase pattern would strip real type
+# names too - new suffix words are added to this list explicitly as they
+# appear.
 file_name:
-  suffix_pattern: '(\+.*|Reads|Mutations)'
+  suffix_pattern: '(Controls|Session|Reads|Mutations)'

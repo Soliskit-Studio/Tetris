@@ -1,5 +1,5 @@
 //
-//  GameManager+Controls.swift
+//  GameManagerControls.swift
 //  Tetris
 //
 //  Created by David Solis on 3/19/24.
