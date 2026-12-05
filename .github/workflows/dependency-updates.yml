@@ -1,0 +1,126 @@
+name: Dependency updates
+
+# Daily dependency inventory over the SwiftLint pin in the Test workflow.
+# Builds maintenance/deps-* branches only; it never opens pull requests and
+# never commits to the default branch.
+#
+# Branches from this workflow are picked up and opened as pull requests by
+# the repository owner's automation so the full pull_request check gate runs
+# natively: events triggered by GITHUB_TOKEN do not start workflow runs, and
+# pull_request events from token-created PRs wait for manual run approval.
+# Branch pushes need no runs of their own because every pull request
+# workflow here is pull_request-gated.
+#
+# Design: SwiftLint is pinned exact in .github/workflows/test.yml as a
+# release download URL, the SHA-256 of its installer package, and a version
+# read-back, and the realm/SwiftLint latest-release endpoint names the
+# newest version, so no version parsing decides what is "compatible". The
+# new installer package is downloaded and hashed before the branch is
+# published, so the pinned checksum always names the artifact the Test
+# workflow will install.
+on:
+  schedule:
+    - cron: "17 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-updates
+  cancel-in-progress: false
+
+jobs:
+  inventory-and-branch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the pin layout
+        run: |
+          set -euo pipefail
+          # Fail closed: the pin is exactly one download URL, one checksum
+          # and one version read-back in the Test workflow, or the update
+          # below could edit the wrong line silently.
+          [ "$(grep -c 'SwiftLint/releases/download/' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint download line"; exit 1; }
+          [ "$(grep -c 'shasum -a 256 --check' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint checksum line"; exit 1; }
+          [ "$(grep -c 'swiftlint version | grep' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint version read-back"; exit 1; }
+      - name: Update SwiftLint to the latest release
+        env:
+          DEP_UPDATE_GIT_NAME: ${{ vars.DEP_UPDATE_GIT_NAME }}
+          DEP_UPDATE_GIT_EMAIL: ${{ vars.DEP_UPDATE_GIT_EMAIL }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$DEP_UPDATE_GIT_NAME" ] || [ -z "$DEP_UPDATE_GIT_EMAIL" ]; then
+            echo "::error::DEP_UPDATE_GIT_NAME and DEP_UPDATE_GIT_EMAIL repository variables must both be set; refusing to commit without the configured identity."
+            exit 1
+          fi
+          git config user.name "$DEP_UPDATE_GIT_NAME"
+          git config user.email "$DEP_UPDATE_GIT_EMAIL"
+          OLD=$(grep -oP 'SwiftLint/releases/download/\K[0-9][0-9.]*' .github/workflows/test.yml)
+          [ -n "$OLD" ] || { echo "no SwiftLint version found in the download line"; exit 1; }
+          LATEST=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/realm/SwiftLint/releases/latest | python3 -c "import json,sys; print(json.load(sys.stdin)['tag_name'])")
+          [ -n "$LATEST" ] || { echo "GitHub named no latest SwiftLint release"; exit 1; }
+          if [ "$OLD" = "$LATEST" ]; then
+            echo "SwiftLint is current ($OLD)"
+            exit 0
+          fi
+          # Fail closed: never publish a downgrade. The scheduled inventory
+          # only ever moves the pin forward.
+          python3 - "$OLD" "$LATEST" <<'PY'
+          import sys
+          old = [int(p) for p in sys.argv[1].split(".")]
+          new = [int(p) for p in sys.argv[2].split(".")]
+          if new <= old:
+              sys.exit(f"latest {sys.argv[2]} is not newer than the pinned {sys.argv[1]}; refusing to move the pin backward")
+          PY
+          echo "SwiftLint: $OLD -> $LATEST"
+          # Fail closed: the new installer package must download, or the
+          # pinned checksum would name an artifact that does not exist.
+          curl --fail --location --retry 2 -o "$RUNNER_TEMP/SwiftLint.pkg" "https://github.com/realm/SwiftLint/releases/download/${LATEST}/SwiftLint.pkg"
+          HASH=$(shasum -a 256 "$RUNNER_TEMP/SwiftLint.pkg" | cut -d' ' -f1)
+          OLDHASH=$(grep -oP 'echo "\K[0-9a-f]{64}(?=  \$RUNNER_TEMP/SwiftLint\.pkg)' .github/workflows/test.yml)
+          [ -n "$OLDHASH" ] || { echo "no pinned checksum found in test.yml"; exit 1; }
+          BRANCH="maintenance/deps-$(date +%Y%m%d)-swiftlint-${LATEST}"
+          git checkout -b "$BRANCH" origin/main
+          OLD="$OLD" NEW="$LATEST" OLDHASH="$OLDHASH" HASH="$HASH" python3 - <<'PY'
+          import os
+          import pathlib
+          import sys
+          path = pathlib.Path(".github/workflows/test.yml")
+          text = path.read_text()
+          old_v, new_v = os.environ["OLD"], os.environ["NEW"]
+          replacements = [
+              (f"releases/download/{old_v}/", f"releases/download/{new_v}/"),
+              (os.environ["OLDHASH"], os.environ["HASH"]),
+              (f"grep -Fx '{old_v}'", f"grep -Fx '{new_v}'"),
+          ]
+          for old, new in replacements:
+              if text.count(old) != 1:
+                  sys.exit(f"expected exactly one occurrence of {old[:48]!r} in test.yml, found {text.count(old)}")
+              text = text.replace(old, new)
+          path.write_text(text)
+          PY
+          # Post-edit guard: only the Test workflow changes, and the old
+          # version and checksum are gone from it.
+          [ "$(git diff --name-only)" = ".github/workflows/test.yml" ] || { echo "unexpected files changed"; git diff --name-only; exit 1; }
+          ! grep -q "$OLD" .github/workflows/test.yml || { echo "old version still present"; exit 1; }
+          ! grep -q "$OLDHASH" .github/workflows/test.yml || { echo "old checksum still present"; exit 1; }
+          [ "$(grep -c "$LATEST" .github/workflows/test.yml)" = "2" ] || { echo "new version must appear exactly twice (URL and read-back)"; exit 1; }
+          git add .github/workflows/test.yml
+          git commit -m "Bump SwiftLint to ${LATEST}
+
+          Why: daily inventory found a newer SwiftLint release
+          How: download URL, installer checksum and version read-back
+          updated in the Test workflow; the new installer package was
+          downloaded and hashed before publishing
+          Tags: None"
+          git push -f origin "$BRANCH"
+          git checkout -
+          git branch -D "$BRANCH"
+          {
+            echo "### Pin updates published"
+            echo "- SwiftLint $OLD -> $LATEST (branch $BRANCH)"
+          } >> "$GITHUB_STEP_SUMMARY"
