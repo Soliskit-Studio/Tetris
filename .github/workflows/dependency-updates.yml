@@ -43,7 +43,7 @@ jobs:
             echo "::error::DEP_UPDATE_PUSH_TOKEN repository secret must be set; the default workflow token cannot push workflow file changes."
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.DEP_UPDATE_PUSH_TOKEN }}
       - name: Check the pin layout
