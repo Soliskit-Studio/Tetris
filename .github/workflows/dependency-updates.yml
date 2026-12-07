@@ -121,7 +121,11 @@ jobs:
           updated in the Test workflow; the new installer package was
           downloaded and hashed before publishing
           Tags: None"
-          git push -f origin "$BRANCH"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "$BRANCH is already published; nothing to push"
+          else
+            git push origin "$BRANCH"
+          fi
           git checkout -
           git branch -D "$BRANCH"
           {
