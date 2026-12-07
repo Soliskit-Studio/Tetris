@@ -50,13 +50,15 @@ internal struct ContentView: View {
       }
     }
     .background {
-      KeyboardInputView(
-        moveLeft: { gameManager.handleAction(.moveLeft) },
-        moveRight: { gameManager.handleAction(.moveRight) },
-        rotate: { gameManager.handleAction(.rotate) },
-        drop: { gameManager.handleAction(.drop) },
-        hold: { gameManager.handleAction(.hold) }
-      )
+      #if canImport(UIKit)
+        KeyboardInputView(
+          moveLeft: { gameManager.handleAction(.moveLeft) },
+          moveRight: { gameManager.handleAction(.moveRight) },
+          rotate: { gameManager.handleAction(.rotate) },
+          drop: { gameManager.handleAction(.drop) },
+          hold: { gameManager.handleAction(.hold) }
+        )
+      #endif
     }
   }
 
