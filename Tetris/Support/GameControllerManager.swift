@@ -16,6 +16,7 @@ private let softDropIntervalMilliseconds: Int = 50
 internal class GameControllerManager {
   internal weak var gameManager: GameManager?
   private var movementDirection: Direction?
+  private var previousInput: ControllerInput = .idle
   private var movementTask: Task<Void, Never>?
   private var connectionTask: Task<Void, Never>?
   private var softDropTask: Task<Void, Never>?
@@ -74,7 +75,9 @@ internal class GameControllerManager {
     }
   }
 
-  private func processInput(_ input: ControllerInput) {
+  private func processInput(_ polled: ControllerInput) {
+    let input: ControllerInput = polled.newPresses(since: previousInput)
+    previousInput = polled
     if input.menuPressed {
       if gameManager?.state == .playing {
         gameManager?.handleAction(.pause)

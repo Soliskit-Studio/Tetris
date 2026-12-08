@@ -37,6 +37,7 @@
 		CDA100072C20000000AA0007 /* GameManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA100022C20000000AA0002 /* GameManagerTests.swift */; };
 		CDA100082C20000000AA0008 /* TetrominoFactoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA100032C20000000AA0003 /* TetrominoFactoryTests.swift */; };
 		CDA100092C20000000AA0009 /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA100042C20000000AA0004 /* ModelTests.swift */; };
+		40938D05C83DC7FA856BE47A /* ControllerInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6CC25FCFAD2ED30FE87F598 /* ControllerInputTests.swift */; };
 		BC5A6B97FEBE224E167F6D25 /* GameManagerRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */; };
 		12B8880D59672C3531E97B85 /* TestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 850D89D718A7E25B6ECCD3C6 /* TestStore.swift */; };
 /* End PBXBuildFile section */
@@ -74,6 +75,7 @@
 		CDA100022C20000000AA0002 /* GameManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameManagerTests.swift; sourceTree = "<group>"; };
 		CDA100032C20000000AA0003 /* TetrominoFactoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TetrominoFactoryTests.swift; sourceTree = "<group>"; };
 		CDA100042C20000000AA0004 /* ModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
+		D6CC25FCFAD2ED30FE87F598 /* ControllerInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerInputTests.swift; sourceTree = "<group>"; };
 		471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameManagerRulesTests.swift; sourceTree = "<group>"; };
 		850D89D718A7E25B6ECCD3C6 /* TestStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestStore.swift; sourceTree = "<group>"; };
 		CDA100052C20000000AA0005 /* TetrisTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TetrisTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -188,6 +190,7 @@
 				CDA100022C20000000AA0002 /* GameManagerTests.swift */,
 				CDA100032C20000000AA0003 /* TetrominoFactoryTests.swift */,
 				CDA100042C20000000AA0004 /* ModelTests.swift */,
+				D6CC25FCFAD2ED30FE87F598 /* ControllerInputTests.swift */,
 				471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */,
 				850D89D718A7E25B6ECCD3C6 /* TestStore.swift */,
 			);
@@ -329,6 +332,7 @@
 				CDA100072C20000000AA0007 /* GameManagerTests.swift in Sources */,
 				CDA100082C20000000AA0008 /* TetrominoFactoryTests.swift in Sources */,
 				CDA100092C20000000AA0009 /* ModelTests.swift in Sources */,
+				40938D05C83DC7FA856BE47A /* ControllerInputTests.swift in Sources */,
 				BC5A6B97FEBE224E167F6D25 /* GameManagerRulesTests.swift in Sources */,
 				12B8880D59672C3531E97B85 /* TestStore.swift in Sources */,
 			);
