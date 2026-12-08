@@ -104,6 +104,7 @@ extension GameManager {
       return
     }
     stopGameLoop()
+    cancelLockDelay()
     if var tetrominoToSwap = heldTetromino {
       // Reset held piece to spawn state
       tetrominoToSwap.shape = tetrominoToSwap.rotations[0]
