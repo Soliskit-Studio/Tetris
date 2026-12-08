@@ -5,6 +5,7 @@
 //  Created by David Solis on 4/11/26.
 //
 
+import Foundation
 import Testing
 
 @testable import Tetris
@@ -13,21 +14,21 @@ import Testing
 @MainActor
 internal struct GameManagerTests {
   @Test
-  internal func initialStateIsGameOver() {
-    let manager: GameManager = GameManager()
+  internal func initialStateIsGameOver() throws {
+    let manager: GameManager = try TestStore.makeManager()
     #expect(manager.state == .gameOver)
   }
 
   @Test
-  internal func initialScoreIsZero() {
-    let manager: GameManager = GameManager()
+  internal func initialScoreIsZero() throws {
+    let manager: GameManager = try TestStore.makeManager()
     #expect(manager.score == 0)
     #expect(manager.level == 1)
   }
 
   @Test
-  internal func initialBoardIsEmpty() {
-    let manager: GameManager = GameManager()
+  internal func initialBoardIsEmpty() throws {
+    let manager: GameManager = try TestStore.makeManager()
     let allEmpty: Bool = manager.gameBoard.allSatisfy { row in
       row.allSatisfy { cell in
         cell.isFilled == false
@@ -37,46 +38,46 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func initialBoardDimensions() {
-    let manager: GameManager = GameManager()
+  internal func initialBoardDimensions() throws {
+    let manager: GameManager = try TestStore.makeManager()
     #expect(manager.gameBoard.count == 20)
     #expect(manager.gameBoard.first?.count == 10)
   }
 
   @Test
-  internal func newGameSetsPlayingState() {
-    let manager: GameManager = GameManager()
+  internal func newGameSetsPlayingState() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     #expect(manager.state == .playing)
   }
 
   @Test
-  internal func newGameResetsScore() {
-    let manager: GameManager = GameManager()
+  internal func newGameResetsScore() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     #expect(manager.score == 0)
     #expect(manager.level == 1)
   }
 
   @Test
-  internal func newGameClearsHeldTetromino() {
-    let manager: GameManager = GameManager()
+  internal func newGameClearsHeldTetromino() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     #expect(manager.heldTetromino == nil)
     #expect(manager.canHoldTetromino == true)
   }
 
   @Test
-  internal func resumeSetsPlayingState() {
-    let manager: GameManager = GameManager()
+  internal func resumeSetsPlayingState() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
     #expect(manager.state == .playing)
   }
 
   @Test
-  internal func pauseSetsPausedState() {
-    let manager: GameManager = GameManager()
+  internal func pauseSetsPausedState() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
     manager.handleAction(.pause)
@@ -84,8 +85,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func moveLeftChangesPosition() {
-    let manager: GameManager = GameManager()
+  internal func moveLeftChangesPosition() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
 
@@ -95,8 +96,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func moveRightChangesPosition() {
-    let manager: GameManager = GameManager()
+  internal func moveRightChangesPosition() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
 
@@ -106,8 +107,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func moveDoesNothingWhenPaused() {
-    let manager: GameManager = GameManager()
+  internal func moveDoesNothingWhenPaused() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.pause)
 
@@ -117,8 +118,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func moveDoesNothingWhenGameOver() {
-    let manager: GameManager = GameManager()
+  internal func moveDoesNothingWhenGameOver() throws {
+    let manager: GameManager = try TestStore.makeManager()
 
     let originalColumn: Int = manager.currentTetromino.position.column
     manager.handleAction(.moveLeft)
@@ -126,8 +127,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func holdSwapsTetrominoOnFirstHold() {
-    let manager: GameManager = GameManager()
+  internal func holdSwapsTetrominoOnFirstHold() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
 
@@ -139,8 +140,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func holdCannotBeUsedTwiceWithoutPlacing() {
-    let manager: GameManager = GameManager()
+  internal func holdCannotBeUsedTwiceWithoutPlacing() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
 
@@ -151,8 +152,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func rotateChangesTetrominoShape() {
-    let manager: GameManager = GameManager()
+  internal func rotateChangesTetrominoShape() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.resume)
 
@@ -166,8 +167,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func rotateDoesNothingWhenNotPlaying() {
-    let manager: GameManager = GameManager()
+  internal func rotateDoesNothingWhenNotPlaying() throws {
+    let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
     manager.handleAction(.pause)
 
@@ -177,8 +178,8 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func nextTetrominosAreAssigned() {
-    let manager: GameManager = GameManager()
+  internal func nextTetrominosAreAssigned() throws {
+    let manager: GameManager = try TestStore.makeManager()
     #expect(manager.nextTetrominos.count == 3)
     for tetromino in manager.nextTetrominos {
       #expect(!tetromino.shape.isEmpty)
@@ -186,8 +187,18 @@ internal struct GameManagerTests {
   }
 
   @Test
-  internal func currentTetrominoIsAssigned() {
-    let manager: GameManager = GameManager()
+  internal func currentTetrominoIsAssigned() throws {
+    let manager: GameManager = try TestStore.makeManager()
     #expect(manager.currentTetromino.shape.isEmpty == false)
+  }
+
+  @Test
+  internal func savingUsesTheManagersOwnStore() throws {
+    let before: Data? = UserDefaults.standard.data(forKey: "savedGameSession")
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.handleAction(.pause)
+    #expect(manager.store.data(forKey: "savedGameSession") != nil)
+    #expect(UserDefaults.standard.data(forKey: "savedGameSession") == before)
   }
 }
