@@ -1,0 +1,148 @@
+//
+//  GameManagerRulesTests.swift
+//  TetrisTests
+//
+//  Created by David Solis on 12/8/26.
+//
+
+import Foundation
+import Testing
+
+@testable import Tetris
+
+@Suite("Game Manager Rules")
+@MainActor
+internal struct GameManagerRulesTests {
+  // MARK: - Line clears and scoring
+
+  @Test(arguments: [(1, 100), (2, 300), (3, 500), (4, 800)])
+  internal func clearingRowsScoresByCount(rowCount: Int, expectedScore: Int) throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    let rows: [Int] = Array((manager.rows - rowCount)..<manager.rows)
+    TestStore.fill(rows: rows, of: manager)
+    #expect(manager.clearFullRows())
+    #expect(manager.score == expectedScore)
+    #expect(TestStore.filledCount(of: manager) == 0)
+  }
+
+  @Test
+  internal func clearingNothingChangesNothing() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    #expect(!manager.clearFullRows())
+    #expect(manager.score == 0)
+  }
+
+  @Test
+  internal func rowsAboveAClearedRowShiftDown() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    let bottomRow: Int = manager.rows - 1
+    TestStore.fill(rows: [bottomRow], of: manager)
+    manager.gameBoard[bottomRow - 1][0] = GameCell(isFilled: true, color: nil)
+    manager.clearFullRows()
+    #expect(manager.gameBoard[bottomRow][0].isFilled)
+    #expect(TestStore.filledCount(of: manager) == 1)
+  }
+
+  @Test
+  internal func levelRisesEveryThousandPoints() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.score = 900
+    TestStore.fill(rows: [manager.rows - 1], of: manager)
+    manager.clearFullRows()
+    #expect(manager.score == 1_000)
+    #expect(manager.level == 2)
+  }
+
+  @Test
+  internal func highScoreFollowsTheScore() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    TestStore.fill(rows: [manager.rows - 1], of: manager)
+    manager.clearFullRows()
+    #expect(manager.store.integer(forKey: "highScore") == manager.score)
+  }
+
+  // MARK: - Locking
+
+  @Test
+  internal func hardDropLocksThePieceAndSpawnsTheNext() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    let nextPiece: Tetromino = manager.nextTetrominos[0]
+    manager.hardDrop()
+    #expect(TestStore.filledCount(of: manager) == 4)
+    #expect(manager.currentTetromino.id == nextPiece.id)
+    #expect(manager.currentTetromino.position == manager.spawnPositionFor(nextPiece))
+  }
+
+  @Test
+  internal func lockDelayLocksTheLandedPiece() async throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    let landedPiece: Tetromino = manager.currentTetromino
+    TestStore.landCurrentPiece(of: manager)
+    try await Task.sleep(for: .seconds(1))
+    #expect(TestStore.filledCount(of: manager) == 4)
+    #expect(manager.currentTetromino.id != landedPiece.id)
+  }
+
+  // MARK: - Hold
+
+  @Test
+  internal func holdSwapsTheHeldPieceIn() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    let firstPiece: Tetromino = manager.currentTetromino
+    manager.handleAction(.hold)
+    let secondPiece: Tetromino = manager.currentTetromino
+    manager.canHoldTetromino = true
+    manager.handleAction(.hold)
+    #expect(manager.heldTetromino?.id == secondPiece.id)
+    #expect(manager.currentTetromino.id == firstPiece.id)
+    #expect(manager.currentTetromino.position == manager.spawnPositionFor(firstPiece))
+    #expect(!manager.canHoldTetromino)
+  }
+
+  // MARK: - Game over
+
+  @Test
+  internal func spawningIntoAFullBoardEndsTheGame() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    TestStore.fill(rows: [0, 1], of: manager)
+    manager.generateNextTetromino()
+    #expect(manager.state == .gameOver)
+    #expect(!manager.isSessionSaved)
+  }
+
+  // MARK: - Save and load
+
+  @Test
+  internal func continuingRestoresTheSavedGame() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.handleAction(.moveLeft)
+    manager.score = 400
+    manager.handleAction(.pause)
+    let restored: GameManager = GameManager(store: manager.store)
+    #expect(restored.isSessionSaved)
+    restored.handleAction(.continueGame)
+    #expect(restored.state == .paused)
+    #expect(restored.score == 400)
+    #expect(restored.currentTetromino == manager.currentTetromino)
+    #expect(restored.nextTetrominos == manager.nextTetrominos)
+    #expect(restored.gameBoard == manager.gameBoard)
+  }
+
+  @Test
+  internal func continuingWithoutASavedGameDoesNothing() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.continueGame)
+    #expect(manager.state == .gameOver)
+    #expect(!manager.isSessionSaved)
+  }
+}
