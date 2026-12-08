@@ -225,4 +225,53 @@ internal struct GameManagerTests {
     #expect(timer != nil)
     #expect(manager.gameLoopTask == timer)
   }
+
+  @Test
+  internal func liftingAndLandingAgainKeepsTheResetCount() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    TestStore.landCurrentPiece(of: manager)
+    for _ in 0..<3 {
+      manager.resetLockDelay()
+    }
+    #expect(manager.lockDelayResetCount == 3)
+    manager.currentTetromino.position.row -= 1
+    manager.resetLockDelay()
+    #expect(manager.lockDelayTask == nil)
+    manager.softDrop()
+    manager.softDrop()
+    #expect(manager.lockDelayTask != nil)
+    #expect(manager.lockDelayResetCount == 3)
+  }
+
+  @Test
+  internal func reachingANewLowestRowResetsTheCount() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    let ledgeRow: Int = 15
+    let ledge: [GameCell] = Array(
+      repeating: GameCell(isFilled: true, color: nil),
+      count: manager.columns
+    )
+    manager.gameBoard[ledgeRow] = ledge
+    TestStore.landCurrentPiece(of: manager)
+    for _ in 0..<3 {
+      manager.resetLockDelay()
+    }
+    #expect(manager.lockDelayResetCount == 3)
+    manager.gameBoard[ledgeRow] = Array(repeating: GameCell(), count: manager.columns)
+    manager.softDrop()
+    #expect(manager.lockDelayResetCount == 0)
+  }
+
+  @Test
+  internal func lockDelayResetsStopAtTheLimit() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    TestStore.landCurrentPiece(of: manager)
+    for _ in 0..<20 {
+      manager.resetLockDelay()
+    }
+    #expect(manager.lockDelayResetCount == 15)
+  }
 }

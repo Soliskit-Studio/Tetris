@@ -18,4 +18,13 @@ internal enum TestStore {
     let store: UserDefaults = try #require(UserDefaults(suiteName: suiteName))
     return GameManager(store: store)
   }
+
+  /// Soft drops the current piece until it rests on something and the lock delay starts.
+  internal static func landCurrentPiece(of manager: GameManager) {
+    var attempts: Int = 0
+    while manager.lockDelayTask == nil, attempts < manager.rows + 1 {
+      manager.softDrop()
+      attempts += 1
+    }
+  }
 }

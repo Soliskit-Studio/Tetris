@@ -21,6 +21,7 @@ extension GameManager {
     heldTetromino = nil
     canHoldTetromino = true
     cancelLockDelay()
+    resetLockDelayBudget()
     isSessionSaved = false
   }
 
@@ -40,6 +41,8 @@ extension GameManager {
     nextTetrominos = session.nextTetrominos
     heldTetromino = session.heldTetromino
     canHoldTetromino = session.canHoldTetromino
+    cancelLockDelay()
+    resetLockDelayBudget()
   }
 
   internal func saveGameSession() {

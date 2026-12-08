@@ -58,6 +58,7 @@ extension GameManager {
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
       cancelLockDelay()
+      noteLowestRow()
     } else if lockDelayTask == nil {
       startLockDelay()
     }
@@ -121,6 +122,7 @@ extension GameManager {
       heldTetromino = pieceToHold
       currentTetromino = tetrominoToSwap
       currentTetromino.position = spawnPos
+      resetLockDelayBudget()
       canHoldTetromino = false
     } else {
       var pieceToHold: Tetromino = currentTetromino
