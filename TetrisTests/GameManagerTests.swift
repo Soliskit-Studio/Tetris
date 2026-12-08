@@ -214,4 +214,15 @@ internal struct GameManagerTests {
     manager.handleAction(.hold)
     #expect(manager.lockDelayTask == nil)
   }
+
+  @Test
+  internal func sidewaysMovesKeepTheGravityTimer() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    let timer: Task<Void, Never>? = manager.gameLoopTask
+    manager.handleAction(.moveLeft)
+    manager.handleAction(.moveRight)
+    #expect(timer != nil)
+    #expect(manager.gameLoopTask == timer)
+  }
 }
