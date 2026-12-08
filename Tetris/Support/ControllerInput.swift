@@ -26,6 +26,12 @@ internal struct ControllerInput: Sendable {
   internal let xAxis: Float
   internal let yAxis: Float
 
+  /// Picks whichever of two axis readings is pushed further, so the stick and the D-pad
+  /// can both steer.
+  internal static func dominant(_ first: Float, _ second: Float) -> Float {
+    abs(first) >= abs(second) ? first : second
+  }
+
   /// Returns a poll whose buttons are down only if they were up in `previous`.
   ///
   /// Each button action should run once per press, so a button that is still held from the

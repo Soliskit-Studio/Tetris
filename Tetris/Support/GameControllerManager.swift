@@ -56,8 +56,14 @@ internal class GameControllerManager {
       let bPressed: Bool = gamepad.buttonB.isPressed
       let xPressed: Bool = gamepad.buttonX.isPressed
       let aPressed: Bool = gamepad.buttonA.isPressed
-      let xAxis: Float = gamepad.leftThumbstick.xAxis.value
-      let yAxis: Float = gamepad.leftThumbstick.yAxis.value
+      let xAxis: Float = ControllerInput.dominant(
+        gamepad.leftThumbstick.xAxis.value,
+        gamepad.dpad.xAxis.value
+      )
+      let yAxis: Float = ControllerInput.dominant(
+        gamepad.leftThumbstick.yAxis.value,
+        gamepad.dpad.yAxis.value
+      )
       Task { @MainActor [weak self] in
         guard let self else {
           return

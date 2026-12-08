@@ -69,4 +69,21 @@ internal struct ControllerInputTests {
     #expect(presses.xAxis == 0.2)
     #expect(presses.yAxis == -0.7)
   }
+
+  @Test
+  internal func theFartherPushedAxisWins() {
+    #expect(ControllerInput.dominant(0.2, -1) == -1)
+    #expect(ControllerInput.dominant(-0.8, 0.3) == -0.8)
+  }
+
+  @Test
+  internal func theStickWinsATie() {
+    #expect(ControllerInput.dominant(0.5, -0.5) == 0.5)
+  }
+
+  @Test
+  internal func aCenteredStickLetsTheDPadSteer() {
+    #expect(ControllerInput.dominant(0, 1) == 1)
+    #expect(ControllerInput.dominant(0, 0) == 0)
+  }
 }
