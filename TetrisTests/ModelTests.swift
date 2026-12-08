@@ -231,10 +231,8 @@ internal enum ModelTests {
   internal struct PlayerActionTests {
     @Test
     internal func allCasesAreDistinct() {
-      let actions: [PlayerAction] = [
-        .newGame, .continueGame, .pause, .resume,
-        .moveLeft, .moveRight, .hold, .rotate, .drop,
-      ]
+      let actions: [PlayerAction] = PlayerAction.allCases
+      #expect(Set(actions).count == actions.count)
       #expect(actions.count == 9)
     }
   }

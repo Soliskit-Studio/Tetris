@@ -12,7 +12,7 @@ import Foundation
 /// This enum encapsulates the different types of inputs a player can provide while playing.
 /// It includes movements and rotations of the current tetromino, holding a tetromino,
 /// and game control actions like pausing and resuming the game.
-internal enum PlayerAction: Sendable {
+internal enum PlayerAction: CaseIterable, Sendable {
   /// Continues a saved game from where it was left off.
   case continueGame
   /// This can be used to accelerate the game pace or to quickly lock a Tetromino in place.
