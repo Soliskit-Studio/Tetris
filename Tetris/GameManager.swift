@@ -171,9 +171,7 @@ internal class GameManager {
       guard !Task.isCancelled, state == .playing else {
         return
       }
-      lockTetrominoInPlace()
-      clearFullRows()
-      generateNextTetromino()
+      lockAndSpawnNext()
       if state == .playing { startGameLoop(withSoftDrop: false) }
     }
   }
@@ -211,6 +209,19 @@ internal class GameManager {
     }
   }
 
+  /// Locks the current piece, clears full rows and spawns the next piece.
+  ///
+  /// After a line clear the game is saved once the next piece is in place, so a saved game
+  /// never holds a piece that is already part of the board.
+  internal func lockAndSpawnNext() {
+    lockTetrominoInPlace()
+    let didClearRows: Bool = clearFullRows()
+    generateNextTetromino()
+    if didClearRows, state == .playing {
+      saveGameSession()
+    }
+  }
+
   internal func lockTetrominoInPlace() {
     for (rowIndex, row) in currentTetromino.shape.enumerated() {
       for (columnIndex, block) in row.enumerated() {
@@ -226,7 +237,9 @@ internal class GameManager {
   }
 
   // MARK: - Board Management
-  internal func clearFullRows() {
+  /// Removes full rows and scores them. Returns whether any row was cleared.
+  @discardableResult
+  internal func clearFullRows() -> Bool {
     let scores: [Int: Int] = [
       1: singleLineScore,
       doubleLineCount: doubleLineScore,
@@ -237,7 +250,7 @@ internal class GameManager {
       gameBoard[row].allSatisfy(\.isFilled)
     }
     guard !completedLineIndices.isEmpty else {
-      return
+      return false
     }
     for index in completedLineIndices.reversed() {
       gameBoard.remove(at: index)
@@ -252,7 +265,7 @@ internal class GameManager {
     if score > highScore {
       highScore = score
     }
-    saveGameSession()
+    return true
   }
 
   internal func isValidTetrominoPosition(tetromino: Tetromino, at position: Position) -> Bool {

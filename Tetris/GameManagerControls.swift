@@ -75,9 +75,7 @@ extension GameManager {
     // Move current piece to the ghost landing position instantly
     let ghost: Tetromino = ghostTetromino
     currentTetromino.position = ghost.position
-    lockTetrominoInPlace()
-    clearFullRows()
-    generateNextTetromino()
+    lockAndSpawnNext()
     if state == .playing {
       startGameLoop(withSoftDrop: false)
     }
