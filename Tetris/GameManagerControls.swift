@@ -46,6 +46,14 @@ extension GameManager {
     }
   }
 
+  /// Pauses and saves a game in progress, as when the app leaves the screen.
+  internal func pauseForBackground() {
+    guard state == .playing else {
+      return
+    }
+    handleAction(.pause)
+  }
+
   internal func softDrop() {
     guard state == .playing else {
       return

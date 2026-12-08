@@ -27,6 +27,8 @@ private let halfCellFactor: CGFloat = 0.5
 private let resetSpringDuration: Double = 0.08
 
 internal struct ContentView: View {
+  @Environment(\.scenePhase)
+  private var scenePhase: ScenePhase
   @State private var gameManager: GameManager = GameManager()
   @AppStorage("highScore")
   private var highScore: Int = 0
@@ -59,6 +61,11 @@ internal struct ContentView: View {
           hold: { gameManager.handleAction(.hold) }
         )
       #endif
+    }
+    .onChange(of: scenePhase) { _, newPhase in
+      if newPhase != .active {
+        gameManager.pauseForBackground()
+      }
     }
   }
 

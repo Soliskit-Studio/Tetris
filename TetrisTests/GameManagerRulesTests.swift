@@ -119,6 +119,26 @@ internal struct GameManagerRulesTests {
     #expect(!manager.isSessionSaved)
   }
 
+  // MARK: - Leaving the screen
+
+  @Test
+  internal func leavingTheScreenPausesAndSavesAGameInProgress() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.pauseForBackground()
+    #expect(manager.state == .paused)
+    #expect(manager.isSessionSaved)
+    #expect(manager.store.data(forKey: "savedGameSession") != nil)
+  }
+
+  @Test
+  internal func leavingTheScreenLeavesAnEndedGameAlone() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.pauseForBackground()
+    #expect(manager.state == .gameOver)
+    #expect(!manager.isSessionSaved)
+  }
+
   // MARK: - Save and load
 
   @Test
