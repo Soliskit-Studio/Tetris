@@ -201,4 +201,17 @@ internal struct GameManagerTests {
     #expect(manager.store.data(forKey: "savedGameSession") != nil)
     #expect(UserDefaults.standard.data(forKey: "savedGameSession") == before)
   }
+
+  @Test
+  internal func holdSwapCancelsTheLockDelay() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.handleAction(.hold)
+    manager.canHoldTetromino = true
+    manager.currentTetromino.position = manager.ghostTetromino.position
+    manager.startLockDelay()
+    #expect(manager.lockDelayTask != nil)
+    manager.handleAction(.hold)
+    #expect(manager.lockDelayTask == nil)
+  }
 }
