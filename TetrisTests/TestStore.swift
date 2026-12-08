@@ -27,4 +27,21 @@ internal enum TestStore {
       attempts += 1
     }
   }
+
+  /// Fills the bottom row except for the columns the piece fills when it lands there.
+  internal static func fillBottomRow(of manager: GameManager, leavingRoomFor piece: Tetromino) {
+    var landed: Tetromino = piece
+    landed.position = manager.ghostTetromino.position
+    let bottomRow: Int = manager.rows - 1
+    var open: Set<Int> = []
+    for (rowIndex, row) in landed.shape.enumerated() {
+      for (columnIndex, block) in row.enumerated()
+      where block && landed.position.row + rowIndex == bottomRow {
+        open.insert(landed.position.column + columnIndex)
+      }
+    }
+    for column in 0..<manager.columns where !open.contains(column) {
+      manager.gameBoard[bottomRow][column] = GameCell(isFilled: true, color: nil)
+    }
+  }
 }

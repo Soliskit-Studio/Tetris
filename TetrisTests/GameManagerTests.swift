@@ -274,4 +274,21 @@ internal struct GameManagerTests {
     }
     #expect(manager.lockDelayResetCount == 15)
   }
+
+  @Test
+  internal func savedGameAfterALineClearHoldsTheNextPiece() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    TestStore.fillBottomRow(of: manager, leavingRoomFor: manager.currentTetromino)
+    let lockedPiece: Tetromino = manager.currentTetromino
+    let nextPiece: Tetromino = manager.nextTetrominos[0]
+    manager.hardDrop()
+    #expect(manager.score > 0)
+    #expect(manager.isSessionSaved)
+    let saved: Data = try #require(manager.store.data(forKey: "savedGameSession"))
+    let session: GameSession = try JSONDecoder().decode(GameSession.self, from: saved)
+    #expect(session.currentTetromino.id == nextPiece.id)
+    #expect(session.currentTetromino.id != lockedPiece.id)
+    #expect(session.currentTetromino.fitsWithin(gameBoard: session.gameBoard))
+  }
 }
