@@ -43,7 +43,8 @@ internal class GameManager {
   internal let columns: Int = 10
   internal private(set) var gameLoopTask: Task<Void, Never>?
   internal var lockDelayTask: Task<Void, Never>?
-  private var lockDelayResetCount: Int = 0
+  internal private(set) var lockDelayResetCount: Int = 0
+  private var lowestRow: Int = 0
   private let maxLockDelayResets: Int = 15
   private let lockDelayInterval: TimeInterval = 0.5
   internal var currentTetromino: Tetromino
@@ -130,6 +131,7 @@ internal class GameManager {
     currentTetromino.shape = currentTetromino.rotations[0]
     currentTetromino.rotationState = 0
     currentTetromino.position = spawnPositionFor(currentTetromino)
+    resetLockDelayBudget()
 
     if !isValidTetrominoPosition(tetromino: currentTetromino, at: currentTetromino.position) {
       state = .gameOver
@@ -149,6 +151,7 @@ internal class GameManager {
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
       cancelLockDelay()
+      noteLowestRow()
     } else if lockDelayTask == nil {
       // Piece hit the surface for the first time — start lock delay
       startLockDelay()
@@ -192,7 +195,20 @@ internal class GameManager {
   internal func cancelLockDelay() {
     lockDelayTask?.cancel()
     lockDelayTask = nil
+  }
+
+  /// Gives the current piece a fresh set of lock delay resets, as when it spawns.
+  internal func resetLockDelayBudget() {
     lockDelayResetCount = 0
+    lowestRow = currentTetromino.position.row
+  }
+
+  /// Gives the piece a fresh set of lock delay resets only when it reaches a new lowest row.
+  internal func noteLowestRow() {
+    if currentTetromino.position.row > lowestRow {
+      lowestRow = currentTetromino.position.row
+      lockDelayResetCount = 0
+    }
   }
 
   internal func lockTetrominoInPlace() {
