@@ -45,7 +45,7 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.DEP_UPDATE_PUSH_TOKEN }}
+          persist-credentials: false
       - name: Check the pin layout
         run: |
           set -euo pipefail
@@ -58,6 +58,7 @@ jobs:
       - name: Update SwiftLint to the latest release
         env:
           GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.DEP_UPDATE_PUSH_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -124,7 +125,9 @@ jobs:
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
             echo "$BRANCH is already published; nothing to push"
           else
-            git push origin "$BRANCH"
+            auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+            echo "::add-mask::$auth"
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "$BRANCH"
           fi
           git checkout -
           git branch -D "$BRANCH"
