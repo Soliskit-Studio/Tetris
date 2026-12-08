@@ -25,7 +25,7 @@ extension GameManager {
   }
 
   internal func loadGameSession() {
-    guard isSessionSaved, let savedData = UserDefaults.standard.data(forKey: "savedGameSession"),
+    guard isSessionSaved, let savedData = store.data(forKey: "savedGameSession"),
       let session = try? JSONDecoder().decode(GameSession.self, from: savedData)
     else {
       // No valid saved session
@@ -53,7 +53,7 @@ extension GameManager {
       canHoldTetromino: canHoldTetromino
     )
     if let encodedData = try? JSONEncoder().encode(gameSession) {
-      UserDefaults.standard.set(encodedData, forKey: "savedGameSession")
+      store.set(encodedData, forKey: "savedGameSession")
       isSessionSaved = true
     } else {
       isSessionSaved = false
