@@ -93,9 +93,6 @@ extension GameManager {
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
       resetLockDelay()
-      if lockDelayTask == nil {
-        startGameLoop(withSoftDrop: false)
-      }
     }
   }
 

@@ -41,7 +41,7 @@ internal class GameManager {
   private var gameControllerManager: GameControllerManager?
   internal let rows: Int = 20
   internal let columns: Int = 10
-  private var gameLoopTask: Task<Void, Never>?
+  internal private(set) var gameLoopTask: Task<Void, Never>?
   internal var lockDelayTask: Task<Void, Never>?
   private var lockDelayResetCount: Int = 0
   private let maxLockDelayResets: Int = 15
