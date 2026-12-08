@@ -44,4 +44,19 @@ internal enum TestStore {
       manager.gameBoard[bottomRow][column] = GameCell(isFilled: true, color: nil)
     }
   }
+
+  /// Fills the given rows completely.
+  internal static func fill(rows: [Int], of manager: GameManager) {
+    for row in rows {
+      manager.gameBoard[row] = Array(
+        repeating: GameCell(isFilled: true, color: nil),
+        count: manager.columns
+      )
+    }
+  }
+
+  /// Counts the filled cells on the board.
+  internal static func filledCount(of manager: GameManager) -> Int {
+    manager.gameBoard.flatMap(\.self).filter(\.isFilled).count
+  }
 }
