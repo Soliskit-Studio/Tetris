@@ -90,3 +90,7 @@ jobs:
             echo "Created simulator $UDID"
           fi
           xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination "id=$UDID" -derivedDataPath .build
+      - name: Build and run the unit tests on macOS
+        run: |
+          set -euo pipefail
+          xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination 'platform=macOS' -derivedDataPath .build/mac CODE_SIGNING_ALLOWED=NO
