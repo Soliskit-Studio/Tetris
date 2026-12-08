@@ -28,10 +28,16 @@ private let scorePerLevel: Int = 1_000
 @Observable
 internal class GameManager {
   // MARK: - Properties
-  @AppStorage("highScore")
-  @ObservationIgnored private var highScore: Int = 0
-  @AppStorage("isSessionSaved")
-  @ObservationIgnored internal var isSessionSaved: Bool = false
+  /// The store for the high score and the saved game. Tests pass their own store.
+  internal let store: UserDefaults
+  private var highScore: Int {
+    get { store.integer(forKey: "highScore") }
+    set { store.set(newValue, forKey: "highScore") }
+  }
+  internal var isSessionSaved: Bool {
+    get { store.bool(forKey: "isSessionSaved") }
+    set { store.set(newValue, forKey: "isSessionSaved") }
+  }
   private var gameControllerManager: GameControllerManager?
   internal let rows: Int = 20
   internal let columns: Int = 10
@@ -94,7 +100,12 @@ internal class GameManager {
   }
 
   // MARK: - Initialization
-  internal init() {
+  internal convenience init() {
+    self.init(store: .standard)
+  }
+
+  internal init(store: UserDefaults) {
+    self.store = store
     currentTetromino = TetrominoFactory.generate()
     nextTetrominos = (0..<upcomingTetrominoCount).map { _ in TetrominoFactory.generate() }
     gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
