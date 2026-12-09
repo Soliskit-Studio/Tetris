@@ -2,8 +2,10 @@
 
 Tetris for iPhone and Mac, built with SwiftUI.
 
-Play with touch, the keyboard, or a game controller. Clear lines, hold
-a piece for later, and keep your best score on the device.
+Play with touch, a game controller, or on iPhone a keyboard. The keyboard
+handler is built only where UIKit is available, so the Mac build has no
+keyboard controls. Clear lines, hold a piece for later, and keep your best
+score on the device.
 
 ## Run the project
 
@@ -30,13 +32,15 @@ Requires Xcode 26 or newer; the app targets iOS 26 and macOS 26.
 
 ## Controls
 
-- Touch: drag on the board to move the piece, drag down to drop faster,
+- Touch: drag on the board to move the piece, drag down to soft drop,
   hold still to hard drop, tap the board to rotate, tap the held piece to
   swap it; on-screen buttons for new game, continue and pause
-- Keyboard: A and D move, W rotates, S drops, H holds
+- Keyboard (iPhone, not the Mac build): A and D move, W rotates,
+  S hard drops, H holds
 - Game controller: any controller that offers Apple's standard
   extended-gamepad profile (dual sticks and the usual buttons), through
-  the GameController framework
+  the GameController framework. Stick or D-pad left and right move, down
+  soft drops, B rotates, X holds, A hard drops, and Menu pauses and resumes
 
 ## Project structure
 
@@ -49,7 +53,9 @@ Requires Xcode 26 or newer; the app targets iOS 26 and macOS 26.
 ## Tests
 
 The suite uses Swift Testing and covers the game engine, the piece
-model and rotation, and the piece factory. Run it in Xcode with Cmd-U.
+model and rotation, the piece factory, the board touch tracker
+(`BoardTouchTrackerTests`) and the controller input mapping
+(`ControllerInputTests`). Run it in Xcode with Cmd-U.
 CI builds and runs the same suite on an iPhone simulator for every push
 to main and every pull request.
 
