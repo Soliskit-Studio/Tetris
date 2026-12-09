@@ -20,7 +20,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fail on CRLF line endings
+        run: |
+          if git grep -Il "$(printf '\r')"; then
+            echo 'CRLF line endings found in the files above'; exit 1
+          fi
+      - name: Cache the pinned Swift toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tooling/swift.tar.gz
+          key: v1-swift-6.4.1-ubuntu2204-tarball
+      - name: Install the pinned Swift toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p .tooling
+          if [ ! -f .tooling/swift.tar.gz ]; then
+            curl --fail --location --retry 2 -o .tooling/swift.tar.gz https://download.swift.org/swift-6.4.1-release/ubuntu2204/swift-6.4.1-RELEASE/swift-6.4.1-RELEASE-ubuntu22.04.tar.gz
+          fi
+          echo "e9ec2ff05ac0fc89bf2e7cecdee5da4d398898a768d7ee2b86a59d2a7f01c44b  .tooling/swift.tar.gz" | sha256sum --check
+          tar -xzf .tooling/swift.tar.gz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/swift-6.4.1-RELEASE-ubuntu22.04/usr/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/swift-6.4.1-RELEASE-ubuntu22.04/usr/lib/swift/linux" >> "$GITHUB_ENV"
+      - name: Lint the Swift sources
+        run: swift format lint --strict --recursive Tetris TetrisTests
+      - name: Cache the pinned SwiftLint binary
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tooling/swiftlint.zip
+          key: v1-swiftlint-0.65.1-linux-amd64
+      - name: SwiftLint the Swift sources
+        run: |
+          set -euo pipefail
+          if [ ! -f .tooling/swiftlint.zip ]; then
+            curl --fail --location --retry 2 -o .tooling/swiftlint.zip https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip
+          fi
+          echo "caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d  .tooling/swiftlint.zip" | sha256sum --check
+          unzip -o -q .tooling/swiftlint.zip swiftlint-static -d .tooling
+          .tooling/swiftlint-static version | grep -Fx '0.65.1'
+          .tooling/swiftlint-static lint --strict
   test:
+    needs: lint
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -32,21 +78,12 @@ jobs:
           set -euo pipefail
           sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
           xcodebuild -version | grep -Fx 'Xcode 26.6'
-      - name: Fail on CRLF line endings
-        run: |
-          if git grep -Il "$(printf '\r')"; then
-            echo 'CRLF line endings found in the files above'; exit 1
-          fi
-      - name: Lint the Swift sources
-        run: swift format lint --strict --recursive Tetris TetrisTests
-      - name: SwiftLint the Swift sources
-        run: |
-          set -euo pipefail
-          curl --fail --location --retry 2 -o "$RUNNER_TEMP/SwiftLint.pkg" https://github.com/realm/SwiftLint/releases/download/0.65.1/SwiftLint.pkg
-          echo "3fb0202842701762880cc2cf04fc394398bab3f16a04dd76e000e02d07e32486  $RUNNER_TEMP/SwiftLint.pkg" | shasum -a 256 --check
-          sudo installer -pkg "$RUNNER_TEMP/SwiftLint.pkg" -target /
-          swiftlint version | grep -Fx '0.65.1'
-          swiftlint lint --strict
+      - name: Cache the build directory
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: v1-build-macos-${{ github.run_id }}
+          restore-keys: v1-build-macos-
       - name: Build and run the unit tests
         run: |
           set -euo pipefail
@@ -90,7 +127,3 @@ jobs:
             echo "Created simulator $UDID"
           fi
           xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination "id=$UDID" -derivedDataPath .build
-      - name: Build and run the unit tests on macOS
-        run: |
-          set -euo pipefail
-          xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination 'platform=macOS' -derivedDataPath .build/mac CODE_SIGNING_ALLOWED=NO
