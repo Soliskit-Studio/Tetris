@@ -22,7 +22,8 @@ private let boardAspectRatio: CGFloat = 0.5
 private let boardColumnCount: Int = 10
 private let boardPadding: CGFloat = 8
 private let boardCornerRadius: CGFloat = 20
-private let dragThreshold: CGFloat = 3
+private let tapWobblePoints: CGFloat = 10
+private let longPressMilliseconds: Int = 500
 private let halfCellFactor: CGFloat = 0.5
 private let resetSpringDuration: Double = 0.08
 
@@ -36,6 +37,8 @@ internal struct ContentView: View {
   @State private var dragRowOffset: Int = 0
   @State private var cellWidth: CGFloat = 32
   @State private var horizontalDragOffset: CGFloat = 0
+  @State private var touchTracker: BoardTouchTracker = BoardTouchTracker()
+  @State private var longPressTask: Task<Void, Never>?
 
   internal var body: some View {
     ZStack {
@@ -66,6 +69,9 @@ internal struct ContentView: View {
       if newPhase != .active {
         gameManager.pauseForBackground()
       }
+    }
+    .onChange(of: gameManager.state) { _, _ in
+      spoilLongPress()
     }
   }
 
@@ -129,22 +135,81 @@ internal struct ContentView: View {
         proxy.size.width / CGFloat(boardColumnCount)
       } action: { newValue in
         cellWidth = newValue
+        // A resize moves the board under the finger, so a held press is canceled.
+        spoilLongPress()
       }
       .padding(boardPadding)
       .glassEffect(.regular, in: .rect(cornerRadius: boardCornerRadius))
       .gesture(
-        DragGesture(minimumDistance: dragThreshold)
+        DragGesture(minimumDistance: 0)
           .onChanged { gesture in
-            handleDragChange(gesture)
+            handleTouchChange(gesture)
           }
-          .onEnded { _ in
-            handleDragEnd()
+          .onEnded { gesture in
+            handleTouchEnd(gesture)
           }
       )
-      .onTapGesture {
+      .simultaneousGesture(
+        SpatialEventGesture()
+          .onChanged { events in
+            // A second finger spoils the press: no drop and no rotate.
+            let activeTouches: Int = events.count(where: { $0.phase == .active })
+            if activeTouches > 1 {
+              spoilLongPress()
+            }
+          }
+      )
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction(.default) {
         gameManager.handleAction(.rotate)
       }
-      .accessibilityAddTraits(.isButton)
+  }
+
+  private func handleTouchChange(_ gesture: DragGesture.Value) {
+    if !touchTracker.isTracking {
+      touchTracker.begin(pieceID: gameManager.currentTetromino.id)
+      scheduleLongPress()
+    }
+    let distance: CGFloat = hypot(gesture.translation.width, gesture.translation.height)
+    if distance > tapWobblePoints {
+      // Past the tap wobble this is a drag: it can no longer drop or rotate.
+      spoilLongPress()
+      handleDragChange(gesture)
+    }
+  }
+
+  private func handleTouchEnd(_ gesture: DragGesture.Value) {
+    let distance: CGFloat = hypot(gesture.translation.width, gesture.translation.height)
+    if distance <= tapWobblePoints,
+      touchTracker.liftIsTap(currentPieceID: gameManager.currentTetromino.id)
+    {
+      gameManager.handleAction(.rotate)
+    }
+    longPressTask?.cancel()
+    longPressTask = nil
+    touchTracker.end()
+    handleDragEnd()
+  }
+
+  private func scheduleLongPress() {
+    longPressTask?.cancel()
+    longPressTask = Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(longPressMilliseconds))
+      guard !Task.isCancelled else {
+        return
+      }
+      if touchTracker.shouldDrop(currentPieceID: gameManager.currentTetromino.id) {
+        // The drop ends the press's control, so the lift is not a tap.
+        touchTracker.noteDrop()
+        gameManager.handleAction(.drop)
+      }
+    }
+  }
+
+  private func spoilLongPress() {
+    touchTracker.spoil()
+    longPressTask?.cancel()
+    longPressTask = nil
   }
 
   private func handleDragChange(_ gesture: DragGesture.Value) {

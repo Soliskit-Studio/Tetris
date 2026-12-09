@@ -37,6 +37,8 @@
 		CDA100072C20000000AA0007 /* GameManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA100022C20000000AA0002 /* GameManagerTests.swift */; };
 		CDA100082C20000000AA0008 /* TetrominoFactoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA100032C20000000AA0003 /* TetrominoFactoryTests.swift */; };
 		CDA100092C20000000AA0009 /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA100042C20000000AA0004 /* ModelTests.swift */; };
+		3A9F10E2B7C44D0A8F2E6B02 /* BoardTouchTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9F10E2B7C44D0A8F2E6B01 /* BoardTouchTracker.swift */; };
+		3A9F10E2B7C44D0A8F2E6B04 /* BoardTouchTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9F10E2B7C44D0A8F2E6B03 /* BoardTouchTrackerTests.swift */; };
 		40938D05C83DC7FA856BE47A /* ControllerInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6CC25FCFAD2ED30FE87F598 /* ControllerInputTests.swift */; };
 		BC5A6B97FEBE224E167F6D25 /* GameManagerRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */; };
 		12B8880D59672C3531E97B85 /* TestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 850D89D718A7E25B6ECCD3C6 /* TestStore.swift */; };
@@ -75,6 +77,8 @@
 		CDA100022C20000000AA0002 /* GameManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameManagerTests.swift; sourceTree = "<group>"; };
 		CDA100032C20000000AA0003 /* TetrominoFactoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TetrominoFactoryTests.swift; sourceTree = "<group>"; };
 		CDA100042C20000000AA0004 /* ModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
+		3A9F10E2B7C44D0A8F2E6B01 /* BoardTouchTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTouchTracker.swift; sourceTree = "<group>"; };
+		3A9F10E2B7C44D0A8F2E6B03 /* BoardTouchTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTouchTrackerTests.swift; sourceTree = "<group>"; };
 		D6CC25FCFAD2ED30FE87F598 /* ControllerInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerInputTests.swift; sourceTree = "<group>"; };
 		471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameManagerRulesTests.swift; sourceTree = "<group>"; };
 		850D89D718A7E25B6ECCD3C6 /* TestStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestStore.swift; sourceTree = "<group>"; };
@@ -174,6 +178,7 @@
 		CDAD63042C1DFB6A00A260F1 /* View */ = {
 			isa = PBXGroup;
 			children = (
+				3A9F10E2B7C44D0A8F2E6B01 /* BoardTouchTracker.swift */,
 				CDAD63002C1DFB6A00A260F1 /* ButtonView.swift */,
 				CDAD63012C1DFB6A00A260F1 /* GameBoardView.swift */,
 				600D38D74934D015E68DE10B /* GridLinesView.swift */,
@@ -189,6 +194,7 @@
 				CDA100012C20000000AA0001 /* TetrominoTests.swift */,
 				CDA100022C20000000AA0002 /* GameManagerTests.swift */,
 				CDA100032C20000000AA0003 /* TetrominoFactoryTests.swift */,
+				3A9F10E2B7C44D0A8F2E6B03 /* BoardTouchTrackerTests.swift */,
 				CDA100042C20000000AA0004 /* ModelTests.swift */,
 				D6CC25FCFAD2ED30FE87F598 /* ControllerInputTests.swift */,
 				471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */,
@@ -297,6 +303,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3A9F10E2B7C44D0A8F2E6B02 /* BoardTouchTracker.swift in Sources */,
 				590074BF2C1DFA4900A9C48F /* ContentView.swift in Sources */,
 				CDAD63052C1DFB6A00A260F1 /* ButtonView.swift in Sources */,
 				CDAD63062C1DFB6A00A260F1 /* PlayerAction.swift in Sources */,
@@ -328,6 +335,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3A9F10E2B7C44D0A8F2E6B04 /* BoardTouchTrackerTests.swift in Sources */,
 				CDA100062C20000000AA0006 /* TetrominoTests.swift in Sources */,
 				CDA100072C20000000AA0007 /* GameManagerTests.swift in Sources */,
 				CDA100082C20000000AA0008 /* TetrominoFactoryTests.swift in Sources */,

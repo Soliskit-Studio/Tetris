@@ -30,8 +30,9 @@ Requires Xcode 26 or newer; the app targets iOS 26 and macOS 26.
 
 ## Controls
 
-- Touch: drag on the board to move the piece; on-screen buttons for the
-  game controls
+- Touch: drag on the board to move the piece, drag down to drop faster,
+  hold still to hard drop, tap the board to rotate, tap the held piece to
+  swap it; buttons for new game, continue and pause
 - Keyboard: A and D move, W rotates, S drops, H holds
 - Game controller: any controller that offers Apple's standard
   extended-gamepad profile (dual sticks and the usual buttons), through
