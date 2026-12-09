@@ -20,7 +20,6 @@ internal class GameControllerManager {
   private var movementTask: Task<Void, Never>?
   private var connectionTask: Task<Void, Never>?
   private var softDropTask: Task<Void, Never>?
-  private var softDropKeyTask: Task<Void, Never>?
 
   /// DAS (Delayed Auto Shift) — initial delay before auto-repeat starts.
   private let dasDelay: Duration = .milliseconds(dasDelayMilliseconds)
@@ -176,36 +175,9 @@ internal class GameControllerManager {
     softDropTask = nil
   }
 
-  // MARK: - Keyboard/Touch Bridging
-  internal func handleKeyDownLeft() { gameManager?.handleAction(.moveLeft) }
-  internal func handleKeyDownRight() { gameManager?.handleAction(.moveRight) }
-  internal func handleKeyDownRotate() { gameManager?.handleAction(.rotate) }
-  internal func handleKeyDownHold() { gameManager?.handleAction(.hold) }
-  internal func handleKeyDownHardDrop() { gameManager?.hardDrop() }
-
-  internal func startSoftDropKey() {
-    guard softDropKeyTask == nil else {
-      return
-    }
-    softDropKeyTask = Task { [weak self] in
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .milliseconds(softDropIntervalMilliseconds))
-        await MainActor.run { [weak self] in
-          self?.gameManager?.softDrop()
-        }
-      }
-    }
-  }
-
-  internal func stopSoftDropKey() {
-    softDropKeyTask?.cancel()
-    softDropKeyTask = nil
-  }
-
   deinit {
     connectionTask?.cancel()
     movementTask?.cancel()
     softDropTask?.cancel()
-    softDropKeyTask?.cancel()
   }
 }

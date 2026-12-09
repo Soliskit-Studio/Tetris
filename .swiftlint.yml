@@ -189,4 +189,4 @@ indentation_width:
 # appear. Controls and Session apply only after GameManager, so the
 # GameSession type file keeps matching its own type.
 file_name:
-  suffix_pattern: '((?<=GameManager)(Controls|Session)|Reads|Mutations)'
+  suffix_pattern: '(?<=GameManager)(Controls|Session)'

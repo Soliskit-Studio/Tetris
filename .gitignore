@@ -6,4 +6,3 @@ xcuserdata/
 __pycache__/
 *.pyc
 .tooling/
-.build/
