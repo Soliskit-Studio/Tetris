@@ -12,10 +12,10 @@ name: Dependency updates
 # workflow here is pull_request-gated.
 #
 # Design: SwiftLint is pinned exact in .github/workflows/test.yml as a
-# release download URL, the SHA-256 of its installer package, and a version
-# read-back, and the realm/SwiftLint latest-release endpoint names the
+# release download URL, cache key, Linux archive SHA-256 and version
+# read-back. The realm/SwiftLint latest-release endpoint names the
 # newest version, so no version parsing decides what is "compatible". The
-# new installer package is downloaded and hashed before the branch is
+# new Linux archive is downloaded and hashed before the branch is
 # published, so the pinned checksum always names the artifact the Test
 # workflow will install.
 on:
@@ -49,12 +49,12 @@ jobs:
       - name: Check the pin layout
         run: |
           set -euo pipefail
-          # Fail closed: the pin is exactly one download URL, one checksum
-          # and one version read-back in the Test workflow, or the update
-          # below could edit the wrong line silently.
+          # Fail closed: each SwiftLint pin must appear exactly once in
+          # the Test workflow so the updater cannot edit the wrong line.
           [ "$(grep -c 'SwiftLint/releases/download/' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint download line"; exit 1; }
-          [ "$(grep -c 'shasum -a 256 --check' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint checksum line"; exit 1; }
-          [ "$(grep -c 'swiftlint version | grep' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint version read-back"; exit 1; }
+          [ "$(grep -cF '.tooling/swiftlint.zip" | sha256sum --check' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint checksum line"; exit 1; }
+          [ "$(grep -cE '^[[:space:]]*key: v1-swiftlint-[0-9]+\.[0-9]+\.[0-9]+-linux-amd64$' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint cache key"; exit 1; }
+          [ "$(grep -c 'swiftlint-static version | grep' .github/workflows/test.yml)" = "1" ] || { echo "expected exactly one SwiftLint version read-back"; exit 1; }
       - name: Update SwiftLint to the latest release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,11 +82,11 @@ jobs:
               sys.exit(f"latest {sys.argv[2]} is not newer than the pinned {sys.argv[1]}; refusing to move the pin backward")
           PY
           echo "SwiftLint: $OLD -> $LATEST"
-          # Fail closed: the new installer package must download, or the
+          # Fail closed: the new Linux archive must download, or the
           # pinned checksum would name an artifact that does not exist.
-          curl --fail --location --retry 2 -o "$RUNNER_TEMP/SwiftLint.pkg" "https://github.com/realm/SwiftLint/releases/download/${LATEST}/SwiftLint.pkg"
-          HASH=$(shasum -a 256 "$RUNNER_TEMP/SwiftLint.pkg" | cut -d' ' -f1)
-          OLDHASH=$(grep -oP 'echo "\K[0-9a-f]{64}(?=  \$RUNNER_TEMP/SwiftLint\.pkg)' .github/workflows/test.yml)
+          curl --fail --location --retry 2 -o "$RUNNER_TEMP/swiftlint_linux_amd64.zip" "https://github.com/realm/SwiftLint/releases/download/${LATEST}/swiftlint_linux_amd64.zip"
+          HASH=$(sha256sum "$RUNNER_TEMP/swiftlint_linux_amd64.zip" | cut -d' ' -f1)
+          OLDHASH=$(grep -oP 'echo "\K[0-9a-f]{64}(?=  \.tooling/swiftlint\.zip)' .github/workflows/test.yml)
           [ -n "$OLDHASH" ] || { echo "no pinned checksum found in test.yml"; exit 1; }
           BRANCH="maintenance/deps-$(date +%Y%m%d)-swiftlint-${LATEST}"
           git checkout -b "$BRANCH" origin/main
@@ -99,8 +99,9 @@ jobs:
           old_v, new_v = os.environ["OLD"], os.environ["NEW"]
           replacements = [
               (f"releases/download/{old_v}/", f"releases/download/{new_v}/"),
+              (f"key: v1-swiftlint-{old_v}-linux-amd64", f"key: v1-swiftlint-{new_v}-linux-amd64"),
               (os.environ["OLDHASH"], os.environ["HASH"]),
-              (f"grep -Fx '{old_v}'", f"grep -Fx '{new_v}'"),
+              (f"swiftlint-static version | grep -Fx '{old_v}'", f"swiftlint-static version | grep -Fx '{new_v}'"),
           ]
           for old, new in replacements:
               if text.count(old) != 1:
@@ -111,16 +112,16 @@ jobs:
           # Post-edit guard: only the Test workflow changes, and the old
           # version and checksum are gone from it.
           [ "$(git diff --name-only)" = ".github/workflows/test.yml" ] || { echo "unexpected files changed"; git diff --name-only; exit 1; }
-          ! grep -q "$OLD" .github/workflows/test.yml || { echo "old version still present"; exit 1; }
-          ! grep -q "$OLDHASH" .github/workflows/test.yml || { echo "old checksum still present"; exit 1; }
-          [ "$(grep -c "$LATEST" .github/workflows/test.yml)" = "2" ] || { echo "new version must appear exactly twice (URL and read-back)"; exit 1; }
+          ! grep -qF "$OLD" .github/workflows/test.yml || { echo "old version still present"; exit 1; }
+          ! grep -qF "$OLDHASH" .github/workflows/test.yml || { echo "old checksum still present"; exit 1; }
+          [ "$(grep -cF "$LATEST" .github/workflows/test.yml)" = "3" ] || { echo "new version must appear exactly three times (cache key, URL and read-back)"; exit 1; }
           git add .github/workflows/test.yml
           git commit -m "Bump SwiftLint to ${LATEST}
 
           Why: daily inventory found a newer SwiftLint release
-          How: download URL, installer checksum and version read-back
-          updated in the Test workflow; the new installer package was
-          downloaded and hashed before publishing
+          How: download URL, cache key, archive checksum and version
+          read-back updated in the Test workflow; the new Linux archive
+          was downloaded and hashed before publishing
           Tags: None"
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
             echo "$BRANCH is already published; nothing to push"
