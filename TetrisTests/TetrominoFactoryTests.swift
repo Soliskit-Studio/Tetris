@@ -81,10 +81,10 @@ internal struct TetrominoFactoryTests {
       [".#.", "###", "..."],  // T
       ["##.", ".##", "..."],  // Z
     ]
-    let expectedShapes: Set<[[Bool]]> = Set(
-      expectedRows.map { rows in
-        rows.map { row in row.map { $0 == "#" } }
-      })
+    let expectedMatrices: [[[Bool]]] = expectedRows.map { rows in
+      rows.map { row in row.map { $0 == "#" } }
+    }
+    let expectedShapes: Set<[[Bool]]> = Set(expectedMatrices)
     let bagSize: Int = 7
     // Earlier tests may leave a partial bag. Allow up to six leading draws.
     let sampleSize: Int = 3 * bagSize - 1
