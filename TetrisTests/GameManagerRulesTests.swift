@@ -107,6 +107,60 @@ internal struct GameManagerRulesTests {
     #expect(!manager.canHoldTetromino)
   }
 
+  // MARK: - Soft drop release
+
+  @Test
+  internal func endingSoftDropReplacesOnlyTheFastGravityTask() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    defer { manager.stopGameLoop() }
+    manager.softDrop()
+    let fastTask: Task<Void, Never> = try #require(manager.gameLoopTask)
+    let position: Position = manager.currentTetromino.position
+    #expect(manager.hasFastGravityTick)
+
+    manager.endSoftDrop()
+
+    let normalTask: Task<Void, Never> = try #require(manager.gameLoopTask)
+    #expect(fastTask.isCancelled)
+    #expect(normalTask != fastTask)
+    #expect(!normalTask.isCancelled)
+    #expect(!manager.hasFastGravityTick)
+    #expect(manager.currentTetromino.position == position)
+    manager.endSoftDrop()
+    #expect(manager.gameLoopTask == normalTask)
+  }
+
+  @Test
+  internal func endingSoftDropPreservesLockDelay() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    defer {
+      manager.stopGameLoop()
+      manager.cancelLockDelay()
+    }
+    TestStore.landCurrentPiece(of: manager)
+    let lockTask: Task<Void, Never> = try #require(manager.lockDelayTask)
+
+    manager.endSoftDrop()
+
+    #expect(manager.lockDelayTask == lockTask)
+    #expect(!lockTask.isCancelled)
+  }
+
+  @Test
+  internal func endingSoftDropWhilePausedDoesNotStartGravity() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.softDrop()
+    manager.handleAction(.pause)
+
+    manager.endSoftDrop()
+
+    #expect(manager.state == .paused)
+    #expect(manager.gameLoopTask == nil)
+  }
+
   // MARK: - Game over
 
   @Test

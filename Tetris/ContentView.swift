@@ -258,6 +258,9 @@ internal struct ContentView: View {
   }
 
   private func handleDragEnd() {
+    if dragRowOffset > 0 {
+      gameManager.endSoftDrop()
+    }
     dragCellOffset = 0
     dragRowOffset = 0
     withAnimation(.interpolatingSpring(duration: resetSpringDuration, bounce: 0)) {

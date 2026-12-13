@@ -163,16 +163,21 @@ internal class GameControllerManager {
     softDropTask = Task { [weak self] in
       while !Task.isCancelled {
         try? await Task.sleep(for: .milliseconds(softDropIntervalMilliseconds))
-        await MainActor.run { [weak self] in
-          self?.gameManager?.softDrop()
+        guard !Task.isCancelled else {
+          return
         }
+        self?.gameManager?.softDrop()
       }
     }
   }
 
   private func stopSoftDrop() {
-    softDropTask?.cancel()
-    softDropTask = nil
+    guard let softDropTask else {
+      return
+    }
+    softDropTask.cancel()
+    self.softDropTask = nil
+    gameManager?.endSoftDrop()
   }
 
   deinit {

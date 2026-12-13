@@ -42,6 +42,7 @@ internal class GameManager {
   internal let rows: Int = 20
   internal let columns: Int = 10
   internal private(set) var gameLoopTask: Task<Void, Never>?
+  internal private(set) var hasFastGravityTick: Bool = false
   internal var lockDelayTask: Task<Void, Never>?
   internal private(set) var lockDelayResetCount: Int = 0
   private var lowestRow: Int = 0
@@ -300,7 +301,8 @@ internal class GameManager {
   // MARK: - Game Loop (Swift Concurrency)
   internal func startGameLoop(withSoftDrop: Bool) {
     stopGameLoop()
-    let interval: TimeInterval = withSoftDrop ? quickDropInterval : standardDropInterval
+    hasFastGravityTick = withSoftDrop
+    let interval: TimeInterval = hasFastGravityTick ? quickDropInterval : standardDropInterval
     gameLoopTask = Task {
       try? await Task.sleep(for: .seconds(interval))
       guard !Task.isCancelled, state == .playing else {
@@ -310,9 +312,17 @@ internal class GameManager {
     }
   }
 
+  internal func endSoftDrop() {
+    guard state == .playing, hasFastGravityTick else {
+      return
+    }
+    startGameLoop(withSoftDrop: false)
+  }
+
   internal func stopGameLoop() {
     gameLoopTask?.cancel()
     gameLoopTask = nil
+    hasFastGravityTick = false
   }
 
   deinit {
