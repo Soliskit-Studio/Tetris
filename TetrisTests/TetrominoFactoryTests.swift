@@ -70,6 +70,37 @@ internal struct TetrominoFactoryTests {
   }
 
   @Test
+  internal func consecutiveBagsContainTheSevenExpectedSpawnShapes() {
+    // SRS state 0, documented in tetris-js docs/sources/2-srs_table.txt.
+    let expectedRows: [[String]] = [
+      ["....", "####", "....", "...."], // I
+      ["#..", "###", "..."], // J
+      ["..#", "###", "..."], // L
+      ["##", "##"], // O
+      [".##", "##.", "..."], // S
+      [".#.", "###", "..."], // T
+      ["##.", ".##", "..."], // Z
+    ]
+    let expectedShapes: Set<[[Bool]]> = Set(expectedRows.map { rows in
+      rows.map { row in row.map { $0 == "#" } }
+    })
+    let bagSize: Int = 7
+    // Earlier tests may leave a partial bag. Allow up to six leading draws.
+    let sampleSize: Int = 3 * bagSize - 1
+    let shapes: [[[Bool]]] = (0..<sampleSize).map { _ in
+      TetrominoFactory.generate().shape
+    }
+    #expect(shapes.allSatisfy { expectedShapes.contains($0) })
+    let hasTwoCompleteBags: Bool = (0..<bagSize).contains { offset in
+      let split: Int = offset + bagSize
+      let first: Set<[[Bool]]> = Set(shapes[offset..<split])
+      let second: Set<[[Bool]]> = Set(shapes[split..<(split + bagSize)])
+      return first == expectedShapes && second == expectedShapes
+    }
+    #expect(hasTwoCompleteBags)
+  }
+
+  @Test
   internal func multipleGenerationsProduceDifferentPieces() {
     var shapes: Set<String> = Set<String>()
     for _ in 0..<100 {
