@@ -73,17 +73,18 @@ internal struct TetrominoFactoryTests {
   internal func consecutiveBagsContainTheSevenExpectedSpawnShapes() {
     // SRS state 0, documented in tetris-js docs/sources/2-srs_table.txt.
     let expectedRows: [[String]] = [
-      ["....", "####", "....", "...."], // I
-      ["#..", "###", "..."], // J
-      ["..#", "###", "..."], // L
-      ["##", "##"], // O
-      [".##", "##.", "..."], // S
-      [".#.", "###", "..."], // T
-      ["##.", ".##", "..."], // Z
+      ["....", "####", "....", "...."],  // I
+      ["#..", "###", "..."],  // J
+      ["..#", "###", "..."],  // L
+      ["##", "##"],  // O
+      [".##", "##.", "..."],  // S
+      [".#.", "###", "..."],  // T
+      ["##.", ".##", "..."],  // Z
     ]
-    let expectedShapes: Set<[[Bool]]> = Set(expectedRows.map { rows in
-      rows.map { row in row.map { $0 == "#" } }
-    })
+    let expectedShapes: Set<[[Bool]]> = Set(
+      expectedRows.map { rows in
+        rows.map { row in row.map { $0 == "#" } }
+      })
     let bagSize: Int = 7
     // Earlier tests may leave a partial bag. Allow up to six leading draws.
     let sampleSize: Int = 3 * bagSize - 1
