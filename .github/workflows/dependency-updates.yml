@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: dependency-updates
@@ -35,14 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Require the push token
-        env:
-          PUSH_TOKEN: ${{ secrets.DEP_UPDATE_PUSH_TOKEN }}
-        run: |
-          if [ -z "$PUSH_TOKEN" ]; then
-            echo "::error::DEP_UPDATE_PUSH_TOKEN repository secret must be set; the default workflow token cannot push workflow file changes."
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -58,7 +50,6 @@ jobs:
       - name: Update SwiftLint to the latest release
         env:
           GH_TOKEN: ${{ github.token }}
-          PUSH_TOKEN: ${{ secrets.DEP_UPDATE_PUSH_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -68,6 +59,9 @@ jobs:
           [ -n "$OLD" ] || { echo "no SwiftLint version found in the download line"; exit 1; }
           LATEST=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/realm/SwiftLint/releases/latest | python3 -c "import json,sys; print(json.load(sys.stdin)['tag_name'])")
           [ -n "$LATEST" ] || { echo "GitHub named no latest SwiftLint release"; exit 1; }
+          # Fail closed: the release tag is remote data; accept only a plain
+          # dotted-numeric version before it names a branch, URL or edit.
+          [[ "$LATEST" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected SwiftLint tag format: $LATEST"; exit 1; }
           if [ "$OLD" = "$LATEST" ]; then
             echo "SwiftLint is current ($OLD)"
             exit 0
@@ -123,16 +117,28 @@ jobs:
           read-back updated in the Test workflow; the new Linux archive
           was downloaded and hashed before publishing
           Tags: None"
-          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            echo "$BRANCH is already published; nothing to push"
-          else
-            auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
-            echo "::add-mask::$auth"
-            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "$BRANCH"
-          fi
-          git checkout -
-          git branch -D "$BRANCH"
+          echo "$BRANCH" >> push-list.txt
           {
             echo "### Pin updates published"
             echo "- SwiftLint $OLD -> $LATEST (branch $BRANCH)"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the SwiftLint branch
+        # Only this step sees the push token. It pushes a branch whose
+        # contents were already verified above; it downloads and executes
+        # nothing from the fetched release.
+        env:
+          PUSH_TOKEN: ${{ secrets.DEP_UPDATE_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Fail closed here: this step is the only place the token exists.
+          [ -n "$PUSH_TOKEN" ] || { echo "::error::DEP_UPDATE_PUSH_TOKEN repository secret must be set; the default workflow token cannot push workflow file changes."; exit 1; }
+          [ -s push-list.txt ] || { echo "no branch to publish"; exit 0; }
+          while read -r BRANCH; do
+            if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+              echo "$BRANCH is already published; nothing to push"
+            else
+              auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+              echo "::add-mask::$auth"
+              git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "$BRANCH"
+            fi
+          done < push-list.txt
