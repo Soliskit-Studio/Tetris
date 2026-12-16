@@ -126,8 +126,13 @@ jobs:
             UDID=$(xcrun simctl create ci-iphone "$DEVTYPE" "$RUNTIME")
             echo "Created simulator $UDID"
           fi
-          xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination "id=$UDID" -derivedDataPath .build
+          RESULT_BUNDLE="$RUNNER_TEMP/tetris-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.xcresult"
+          xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination "id=$UDID" \
+            -enableCodeCoverage YES -derivedDataPath .build -resultBundlePath "$RESULT_BUNDLE"
       - name: Compile the app for Mac
         run: |
           set -euo pipefail
           xcodebuild build -project Tetris.xcodeproj -scheme Tetris -destination 'platform=macOS' -derivedDataPath .build/mac CODE_SIGNING_ALLOWED=NO
+      - name: Report simulator code coverage
+        continue-on-error: true
+        run: xcrun xccov view --report "$RUNNER_TEMP/tetris-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.xcresult"
