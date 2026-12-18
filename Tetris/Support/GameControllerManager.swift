@@ -19,6 +19,7 @@ internal class GameControllerManager {
   private var previousInput: ControllerInput = .idle
   private var movementTask: Task<Void, Never>?
   private var connectionTask: Task<Void, Never>?
+  private var disconnectionTask: Task<Void, Never>?
   private var softDropTask: Task<Void, Never>?
 
   /// DAS (Delayed Auto Shift) — initial delay before auto-repeat starts.
@@ -41,6 +42,17 @@ internal class GameControllerManager {
         if let controller = notification.object as? GCController {
           configure(controller: controller)
         }
+      }
+    }
+
+    disconnectionTask = Task {
+      // A controller that disconnects never sends a release, so let go of
+      // whatever it was holding
+      for await _ in center.notifications(named: .GCControllerDidDisconnect) {
+        guard !Task.isCancelled else {
+          return
+        }
+        processInput(.idle)
       }
     }
 
@@ -80,7 +92,7 @@ internal class GameControllerManager {
     }
   }
 
-  private func processInput(_ polled: ControllerInput) {
+  internal func processInput(_ polled: ControllerInput) {
     let input: ControllerInput = polled.newPresses(since: previousInput)
     previousInput = polled
     if input.menuPressed {
@@ -182,6 +194,7 @@ internal class GameControllerManager {
 
   deinit {
     connectionTask?.cancel()
+    disconnectionTask?.cancel()
     movementTask?.cancel()
     softDropTask?.cancel()
   }
