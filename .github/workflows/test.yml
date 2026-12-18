@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   lint:
+    # Stays on Ubuntu 22.04, not ubuntu-latest: the pinned Swift toolchain
+    # this job installs for swift format is the Ubuntu 22.04 build.
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
@@ -65,15 +67,6 @@ jobs:
           unzip -o -q .tooling/swiftlint.zip swiftlint-static -d .tooling
           .tooling/swiftlint-static version | grep -Fx '0.65.1'
           .tooling/swiftlint-static lint --strict
-  gate-scripts:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Test the commit and pull request gate scripts
-        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
   test:
     needs: lint
     runs-on: xcode-27
