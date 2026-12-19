@@ -86,9 +86,36 @@ internal struct GameManagerRulesTests {
   internal func lockDelayLocksTheLandedPiece() async throws {
     let manager: GameManager = try TestStore.makeManager()
     manager.handleAction(.newGame)
+    defer { manager.stopGameLoop() }
     let landedPiece: Tetromino = manager.currentTetromino
     TestStore.landCurrentPiece(of: manager)
-    try await Task.sleep(for: .seconds(1))
+    let lockTask: Task<Void, Never> = try #require(manager.lockDelayTask)
+    let clock: ContinuousClock = ContinuousClock()
+    let deadline: ContinuousClock.Instant = clock.now + .seconds(1)
+    let (completion, signal): (AsyncStream<Bool>, AsyncStream<Bool>.Continuation) =
+      AsyncStream<Bool>.makeStream(bufferingPolicy: .bufferingOldest(1))
+    // Use a stream so the timeout can end the wait even if the lock task ignores cancellation.
+    let observer: Task<Void, Never> = Task.detached {
+      await lockTask.value
+      signal.yield(clock.now <= deadline)
+      signal.finish()
+    }
+    let timeout: Task<Void, Never> = Task.detached {
+      try? await clock.sleep(until: deadline)
+      guard !Task.isCancelled else {
+        return
+      }
+      signal.finish()
+    }
+    defer {
+      signal.finish()
+      timeout.cancel()
+      observer.cancel()
+      lockTask.cancel()
+    }
+    var results: AsyncStream<Bool>.Iterator = completion.makeAsyncIterator()
+    let completedOnTime: Bool = await results.next(isolation: #isolation) ?? false
+    try #require(completedOnTime, "The lock task did not finish within one second.")
     #expect(TestStore.filledCount(of: manager) == 4)
     #expect(manager.currentTetromino.id != landedPiece.id)
   }
