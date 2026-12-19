@@ -137,8 +137,50 @@ jobs:
             echo "Created simulator $UDID"
           fi
           RESULT_BUNDLE="$RUNNER_TEMP/tetris-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.xcresult"
-          xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination "id=$UDID" \
-            -enableCodeCoverage YES -derivedDataPath .build -resultBundlePath "$RESULT_BUNDLE"
+          if xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination "id=$UDID" \
+            -enableCodeCoverage YES -derivedDataPath .build -resultBundlePath "$RESULT_BUNDLE"; then
+            exit 0
+          else
+            test_status=$?
+            if [ -d "$RESULT_BUNDLE" ]; then
+              xcrun xcresulttool get test-results tests --path "$RESULT_BUNDLE" --compact \
+                2>"$RUNNER_TEMP/tetris-xcresult-tool.stderr" \
+                | python3 -c '
+          import json
+          import re
+          import sys
+
+          def nodes(children):
+              for node in children:
+                  yield node
+                  yield from nodes(node.get("children", []))
+
+          labels = {
+              92: "lock task did not start",
+              118: "lock task did not finish within one second",
+              119: "board did not contain four locked cells",
+              120: "the same piece remained active",
+          }
+          seen = set()
+          for case in nodes(json.load(sys.stdin).get("testNodes", [])):
+              if case.get("nodeType") != "Test Case" or case.get("nodeIdentifier") != "GameManagerRulesTests/lockDelayLocksTheLandedPiece()":
+                  continue
+              for node in nodes(case.get("children", [])):
+                  if node.get("nodeType") == "Failure Message":
+                      match = re.match(r"^(?:[^\r\n]*/)?GameManagerRulesTests\.swift:(92|118|119|120)(?::[0-9]+)?:", node.get("name", ""))
+                      if match:
+                          seen.add(int(match[1]))
+          for line in sorted(seen):
+              print(f"Lock-delay diagnostic, line {line}: {labels[line]}.")
+          if not seen:
+              print("No recognized lock-delay assertion was found in the result bundle.")
+          ' 2>"$RUNNER_TEMP/tetris-xcresult-parser.stderr" \
+                || echo 'Could not read XCResult test failures.'
+            else
+              echo 'The failed test command did not produce an XCResult bundle.'
+            fi
+            exit "$test_status"
+          fi
       - name: Compile the app for Mac
         run: |
           set -euo pipefail
