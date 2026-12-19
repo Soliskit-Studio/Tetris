@@ -56,14 +56,14 @@ internal class GameManager {
   internal var state: GameState = .gameOver
   internal var score: Int = 0
   internal var level: Int = 1
-  private var standardDropInterval: TimeInterval {
+  internal var standardDropInterval: TimeInterval {
     // Base interval decreases slightly with level, clamped to a sensible minimum
     max(
       minimumStandardDropInterval,
       baseStandardDropInterval - (standardDropLevelStep * Double(level - 1))
     )
   }
-  private var quickDropInterval: TimeInterval {
+  internal var quickDropInterval: TimeInterval {
     // Soft drop should be faster than standard but not instant
     max(minimumQuickDropInterval, standardDropInterval * quickDropIntervalFactor)
   }

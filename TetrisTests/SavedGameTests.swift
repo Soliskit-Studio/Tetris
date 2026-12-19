@@ -1,0 +1,135 @@
+//
+//  SavedGameTests.swift
+//  TetrisTests
+//
+//  Created by David Solis on 12/19/26.
+//
+
+import Foundation
+import Testing
+
+@testable import Tetris
+
+@Suite("Saved Game")
+@MainActor
+internal struct SavedGameTests {
+  /// Saves a game in progress, changes the saved copy and continues it in a new manager.
+  private static func continueSavedGame(
+    changedBy change: (inout GameSession) -> Void
+  ) throws -> GameManager {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.handleAction(.pause)
+    let saved: Data = try #require(manager.store.data(forKey: "savedGameSession"))
+    var session: GameSession = try JSONDecoder().decode(GameSession.self, from: saved)
+    change(&session)
+    let changed: Data = try JSONEncoder().encode(session)
+    manager.store.set(changed, forKey: "savedGameSession")
+    let restored: GameManager = GameManager(store: manager.store)
+    restored.handleAction(.continueGame)
+    return restored
+  }
+
+  /// A one-block piece that isn't one of the built-in pieces.
+  private static func unknownPiece() -> Tetromino {
+    var piece: Tetromino = TetrominoFactory.allPieces()[1]
+    piece.shape = [[true]]
+    piece.rotations = [[[true]]]
+    piece.wallKickData = [[Position(row: 0, column: 0)]]
+    return piece
+  }
+
+  /// Checks that the manager refused the saved game and kept its own new state.
+  private static func expectRefused(_ manager: GameManager) {
+    #expect(manager.state == .gameOver)
+    #expect(!manager.isSessionSaved)
+    #expect(manager.score == 0)
+  }
+
+  @Test
+  internal func aSavedGameWithItsOwnValuesContinues() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.score = 2_500
+      session.level = 3
+    }
+    #expect(manager.state == .paused)
+    #expect(manager.isSessionSaved)
+    #expect(manager.score == 2_500)
+    #expect(manager.level == 3)
+  }
+
+  @Test
+  internal func aBoardWithMissingRowsIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.gameBoard.removeLast()
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func aRowWithMissingColumnsIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.gameBoard[0].removeLast()
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func anEmptyQueueOfUpcomingPiecesIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.nextTetrominos.removeAll()
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func aNegativeScoreIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.score = -100
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func aLevelBelowOneIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.level = 0
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func anUnknownCurrentPieceIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.currentTetromino = Self.unknownPiece()
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func anUnknownHeldPieceIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.heldTetromino = Self.unknownPiece()
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func aRotationStateOutOfRangeIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.nextTetrominos[0].rotationState = 9
+    }
+    Self.expectRefused(manager)
+  }
+
+  @Test
+  internal func aCurrentPieceThatOverlapsTheBoardIsRefused() throws {
+    let manager: GameManager = try Self.continueSavedGame { session in
+      session.gameBoard = Array(
+        repeating: Array(repeating: GameCell(isFilled: true, color: nil), count: 10),
+        count: 20
+      )
+    }
+    Self.expectRefused(manager)
+  }
+}

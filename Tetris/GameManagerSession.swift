@@ -27,9 +27,10 @@ extension GameManager {
 
   internal func loadGameSession() {
     guard isSessionSaved, let savedData = store.data(forKey: "savedGameSession"),
-      let session = try? JSONDecoder().decode(GameSession.self, from: savedData)
+      let session = try? JSONDecoder().decode(GameSession.self, from: savedData),
+      isPlayable(session)
     else {
-      // No valid saved session
+      // No saved session, or one the game can't play safely
       isSessionSaved = false
       return
     }
@@ -61,5 +62,29 @@ extension GameManager {
     } else {
       isSessionSaved = false
     }
+  }
+
+  /// Whether a saved session can be played as it is: a full-size board, the usual number of
+  /// upcoming pieces, built-in pieces only, and a current piece that fits on the board.
+  private func isPlayable(_ session: GameSession) -> Bool {
+    var pieces: [Tetromino] = [session.currentTetromino] + session.nextTetrominos
+    if let held = session.heldTetromino {
+      pieces.append(held)
+    }
+    let rowLengths: Set<Int> = Set(session.gameBoard.map(\.count))
+    let hasOnlyBuiltInPieces: Bool = pieces.allSatisfy { piece in
+      TetrominoFactory.isBuiltIn(piece)
+    }
+    guard session.gameBoard.count == rows,
+      rowLengths == [columns],
+      session.score >= 0,
+      session.level >= 1,
+      session.nextTetrominos.count == upcomingTetrominoCount,
+      hasOnlyBuiltInPieces,
+      session.currentTetromino.fitsWithin(gameBoard: session.gameBoard)
+    else {
+      return false
+    }
+    return true
   }
 }

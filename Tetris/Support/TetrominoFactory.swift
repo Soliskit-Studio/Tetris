@@ -78,8 +78,21 @@ internal enum TetrominoFactory {
     return bag.removeFirst()
   }
 
-  private static func allPieces() -> [Tetromino] {
+  /// The seven built-in pieces, in the order I, O, T, S, Z, J, L.
+  internal static func allPieces() -> [Tetromino] {
     [iPiece(), oPiece(), tPiece(), sPiece(), zPiece(), jPiece(), lPiece()]
+  }
+
+  /// Whether a piece is one of the built-in pieces, shown in one of its own rotations.
+  internal static func isBuiltIn(_ tetromino: Tetromino) -> Bool {
+    guard tetromino.rotations.indices.contains(tetromino.rotationState),
+      tetromino.shape == tetromino.rotations[tetromino.rotationState]
+    else {
+      return false
+    }
+    return allPieces().contains { piece in
+      piece.rotations == tetromino.rotations && piece.wallKickData == tetromino.wallKickData
+    }
   }
 
   private static func iPiece() -> Tetromino {
