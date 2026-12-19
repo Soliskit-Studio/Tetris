@@ -24,7 +24,7 @@ Paste the code here.
 
 ### Versions
 ```
-commit: the Git commit of Tetris
-Xcode:  version
+commit:       the Git commit of Tetris
+Xcode:        version
 iOS or macOS: version
 ```

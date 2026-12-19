@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '20 7 * * 6'
+    - cron: '15 9 * * 6' # Saturdays 9:15 AM Los Angeles time
       timezone: 'America/Los_Angeles'
   workflow_dispatch:
 
@@ -34,6 +34,14 @@ jobs:
           if git grep -Il "$(printf '\r')"; then
             echo 'CRLF line endings found in the files above'; exit 1
           fi
+      - name: Lint workflows and shell scripts
+        run: .github/scripts/lint-workflows.sh
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.8
+      - run: ruff check .
+      - run: ruff format --check .
       - name: Cache the pinned Swift toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
