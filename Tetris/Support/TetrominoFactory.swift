@@ -13,6 +13,19 @@ private let oPieceInitialSpawnColumn: Int = 4
 
 @MainActor
 internal enum TetrominoFactory {
+  /// Draws from one shuffled set at a time. Each new bag starts empty.
+  @MainActor
+  internal struct Bag {
+    private var pieces: [Tetromino] = []
+
+    internal mutating func draw() -> Tetromino {
+      if pieces.isEmpty {
+        pieces = TetrominoFactory.allPieces().shuffled()
+      }
+      return pieces.removeFirst()
+    }
+  }
+
   private static var bag: Bag = Bag()
 
   // MARK: - SRS Wall Kick Data
@@ -70,19 +83,6 @@ internal enum TetrominoFactory {
       Position(row: twoCellKickOffset, column: 1), Position(row: -1, column: -twoCellKickOffset),
     ],
   ]
-
-  /// Draws from one shuffled set at a time. Each new bag starts empty.
-  @MainActor
-  internal struct Bag {
-    private var pieces: [Tetromino] = []
-
-    internal mutating func draw() -> Tetromino {
-      if pieces.isEmpty {
-        pieces = TetrominoFactory.allPieces().shuffled()
-      }
-      return pieces.removeFirst()
-    }
-  }
 
   internal static func generate() -> Tetromino {
     bag.draw()
