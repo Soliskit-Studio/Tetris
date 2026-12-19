@@ -10,6 +10,9 @@ import Testing
 
 @testable import Tetris
 
+/// How far apart two drop intervals may be and still count as equal.
+private let intervalTolerance: TimeInterval = 1e-9
+
 @Suite("Game Manager Rules")
 @MainActor
 internal struct GameManagerRulesTests {
@@ -171,6 +174,54 @@ internal struct GameManagerRulesTests {
     manager.generateNextTetromino()
     #expect(manager.state == .gameOver)
     #expect(!manager.isSessionSaved)
+  }
+
+  @Test
+  internal func holdSwapWithNoRoomToSpawnEndsTheGame() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.handleAction(.hold)
+    manager.hardDrop()
+    #expect(manager.canHoldTetromino)
+    manager.handleAction(.pause)
+    manager.handleAction(.resume)
+    #expect(manager.isSessionSaved)
+    let held: Tetromino? = manager.heldTetromino
+    TestStore.fill(rows: [0, 1], of: manager)
+    manager.handleAction(.hold)
+    #expect(manager.state == .gameOver)
+    #expect(!manager.isSessionSaved)
+    #expect(manager.gameLoopTask == nil)
+    #expect(manager.heldTetromino == held)
+  }
+
+  @Test
+  internal func hardDropWithNoRoomForTheNextPieceEndsTheGame() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.handleAction(.newGame)
+    manager.handleAction(.pause)
+    manager.handleAction(.resume)
+    #expect(manager.isSessionSaved)
+    // Fill the top two rows except the last column, so no row clears.
+    for row in [0, 1] {
+      for column in 0..<manager.columns - 1 {
+        manager.gameBoard[row][column] = GameCell(isFilled: true, color: nil)
+      }
+    }
+    manager.handleAction(.drop)
+    #expect(manager.state == .gameOver)
+    #expect(!manager.isSessionSaved)
+    #expect(manager.gameLoopTask == nil)
+  }
+
+  // MARK: - Gravity
+
+  @Test(arguments: [(1, 0.7), (11, 0.5), (23, 0.26), (24, 0.25), (99, 0.25)])
+  internal func gravitySpeedsUpByLevelUntilItsFloor(level: Int, interval: TimeInterval) throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.level = level
+    #expect(abs(manager.standardDropInterval - interval) < intervalTolerance)
+    #expect(abs(manager.quickDropInterval - interval / 4) < intervalTolerance)
   }
 
   // MARK: - Leaving the screen

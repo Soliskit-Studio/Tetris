@@ -120,6 +120,52 @@ internal struct TetrominoTests {
   }
 
   @Test
+  internal func iPieceAgainstTheLeftWallKicksRightToRotate() {
+    // The I piece is first among the built-in pieces.
+    var piece: Tetromino = TetrominoFactory.allPieces()[0]
+    piece.rotationState = 1
+    piece.shape = piece.rotations[1]
+    // Upright, its blocks sit in the board's first column.
+    piece.position = Position(row: 5, column: -2)
+    piece.rotate(gameBoard: emptyBoard)
+    #expect(piece.rotationState == 2)
+    #expect(piece.shape == piece.rotations[2])
+    #expect(piece.position == Position(row: 5, column: 0))
+  }
+
+  @Test
+  internal func tPieceAgainstTheRightWallKicksLeftToRotate() {
+    // The T piece is third among the built-in pieces.
+    var piece: Tetromino = TetrominoFactory.allPieces()[2]
+    piece.rotationState = 3
+    piece.shape = piece.rotations[3]
+    // Pointing left, its blocks sit in the board's last two columns.
+    piece.position = Position(row: 5, column: 8)
+    piece.rotate(gameBoard: emptyBoard)
+    #expect(piece.rotationState == 0)
+    #expect(piece.shape == piece.rotations[0])
+    #expect(piece.position == Position(row: 5, column: 7))
+  }
+
+  @Test
+  internal func rotationWithNoRoomLeavesThePieceAsItWas() {
+    var piece: Tetromino = TetrominoFactory.allPieces()[0]
+    piece.position = Position(row: 5, column: 3)
+    // Fill every cell except the four the flat I piece covers.
+    var board: [[GameCell]] = Array(
+      repeating: Array(repeating: GameCell(isFilled: true, color: nil), count: 10),
+      count: 20
+    )
+    for column in 3...6 {
+      board[6][column] = GameCell()
+    }
+    #expect(piece.fitsWithin(gameBoard: board))
+    let before: Tetromino = piece
+    piece.rotate(gameBoard: board)
+    #expect(piece == before)
+  }
+
+  @Test
   internal func identifiableHasUniqueIds() {
     let first: Tetromino = TetrominoFactory.generate()
     let second: Tetromino = TetrominoFactory.generate()
