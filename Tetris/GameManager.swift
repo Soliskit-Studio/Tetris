@@ -38,7 +38,6 @@ internal class GameManager {
     get { store.bool(forKey: "isSessionSaved") }
     set { store.set(newValue, forKey: "isSessionSaved") }
   }
-  private var gameControllerManager: GameControllerManager?
   internal let rows: Int = 20
   internal let columns: Int = 10
   internal private(set) var gameLoopTask: Task<Void, Never>?
@@ -117,7 +116,6 @@ internal class GameManager {
     currentTetromino = TetrominoFactory.generate()
     nextTetrominos = (0..<upcomingTetrominoCount).map { _ in TetrominoFactory.generate() }
     gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
-    gameControllerManager = GameControllerManager(gameManager: self)
   }
 
   // MARK: - Tetromino Management
@@ -324,6 +322,7 @@ internal class GameManager {
   }
 
   deinit {
-    // GameManager lives for the app's lifetime; no cleanup is required.
+    // A game starts no tasks until it is played, and the controllers hold it
+    // weakly, so an unused game needs no cleanup.
   }
 }

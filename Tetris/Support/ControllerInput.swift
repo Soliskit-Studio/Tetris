@@ -32,6 +32,32 @@ internal struct ControllerInput: Sendable {
     abs(first) >= abs(second) ? first : second
   }
 
+  #if os(macOS)
+    /// Returns the controls that have stayed down since this masked sample.
+    internal func controlsStillHeld(in next: Self, threshold: Float) -> Self {
+      Self(
+        menuPressed: menuPressed && next.menuPressed,
+        bPressed: bPressed && next.bPressed,
+        xPressed: xPressed && next.xPressed,
+        aPressed: aPressed && next.aPressed,
+        xAxis: abs(xAxis) > threshold && abs(next.xAxis) > threshold ? next.xAxis : 0,
+        yAxis: abs(yAxis) > threshold && abs(next.yAxis) > threshold ? next.yAxis : 0
+      )
+    }
+
+    /// Ignores controls that were already held when another game lost focus.
+    internal func removingHeld(_ held: Self, threshold: Float) -> Self {
+      Self(
+        menuPressed: menuPressed && !held.menuPressed,
+        bPressed: bPressed && !held.bPressed,
+        xPressed: xPressed && !held.xPressed,
+        aPressed: aPressed && !held.aPressed,
+        xAxis: abs(held.xAxis) > threshold ? 0 : xAxis,
+        yAxis: abs(held.yAxis) > threshold ? 0 : yAxis
+      )
+    }
+  #endif
+
   /// Returns a poll whose buttons are down only if they were up in `previous`.
   ///
   /// Each button action should run once per press, so a button that is still held from the

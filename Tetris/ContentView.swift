@@ -30,7 +30,13 @@ private let resetSpringDuration: Double = 0.08
 internal struct ContentView: View {
   @Environment(\.scenePhase)
   private var scenePhase: ScenePhase
-  @State private var gameManager: GameManager = GameManager()
+
+  #if os(macOS)
+    @State private var gameManager: GameManager
+  #else
+    @State private var gameManager: GameManager = GameManager()
+  #endif
+
   @AppStorage("highScore")
   private var highScore: Int = 0
   @State private var dragCellOffset: Int = 0
@@ -63,9 +69,26 @@ internal struct ContentView: View {
           drop: { gameManager.handleAction(.drop) },
           hold: { gameManager.handleAction(.hold) }
         )
+      #elseif os(macOS)
+        ControllerWindowFocus(game: gameManager)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
       #endif
     }
+    .onAppear {
+      #if !os(macOS)
+        GameControllerManager.shared.attach(gameManager)
+      #endif
+    }
+    .onDisappear {
+      GameControllerManager.shared.detach(gameManager)
+    }
     .onChange(of: scenePhase) { _, newPhase in
+      #if !os(macOS)
+        if newPhase == .active {
+          GameControllerManager.shared.attach(gameManager)
+        }
+      #endif
       if newPhase != .active {
         gameManager.pauseForBackground()
       }
@@ -164,6 +187,16 @@ internal struct ContentView: View {
         gameManager.handleAction(.rotate)
       }
   }
+
+  #if os(macOS)
+    internal init() {
+      self.init(gameManager: GameManager())
+    }
+
+    internal init(gameManager: GameManager) {
+      _gameManager = State(initialValue: gameManager)
+    }
+  #endif
 
   private func handleTouchChange(_ gesture: DragGesture.Value) {
     if !touchTracker.isTracking {

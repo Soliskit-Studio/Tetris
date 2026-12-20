@@ -143,6 +143,20 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild build -project Tetris.xcodeproj -scheme Tetris -destination 'platform=macOS' -derivedDataPath .build/mac CODE_SIGNING_ALLOWED=NO
+      - name: Verify controller routing between Mac windows
+        run: |
+          set -euo pipefail
+          RESULT_BUNDLE="$RUNNER_TEMP/tetris-mac-focus-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.xcresult"
+          xcodebuild test -project Tetris.xcodeproj -scheme Tetris -destination 'platform=macOS' \
+            -derivedDataPath .build/mac -resultBundlePath "$RESULT_BUNDLE" CODE_SIGNING_ALLOWED=NO \
+            -parallel-testing-enabled NO -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 60 \
+            -only-testing:TetrisTests/ControllerWindowFocusTests
+          xcrun xcresulttool get test-results tests --path "$RESULT_BUNDLE" | jq -e '
+            [.. | objects | select(.nodeType == "Test Case" and
+              .nodeIdentifier == "ControllerWindowFocusTests/controllerFollowsTwoVisibleKeyWindowsAndStopsOnClose()")]
+            | length == 1 and .[0].result == "Passed"
+          '
       - name: Report simulator code coverage
         continue-on-error: true
         run: xcrun xccov view --report "$RUNNER_TEMP/tetris-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.xcresult"
