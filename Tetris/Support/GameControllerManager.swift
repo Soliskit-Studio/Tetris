@@ -12,9 +12,14 @@ private let dasDelayMilliseconds: Int = 167
 private let arrIntervalMilliseconds: Int = 33
 private let softDropIntervalMilliseconds: Int = 50
 
+/// Routes game controller input to one game. The app has one manager, so
+/// every controller keeps a single input handler however many games or
+/// windows exist; the game in the active window receives the input.
 @MainActor
 internal class GameControllerManager {
-  internal weak var gameManager: GameManager?
+  internal static let shared: GameControllerManager = GameControllerManager()
+
+  internal private(set) weak var gameManager: GameManager?
   private var movementDirection: Direction?
   private var previousInput: ControllerInput = .idle
   private var movementTask: Task<Void, Never>?
@@ -27,16 +32,46 @@ internal class GameControllerManager {
   /// ARR (Auto Repeat Rate) — interval between repeated moves.
   private let arrInterval: Duration = .milliseconds(arrIntervalMilliseconds)
 
-  internal init(gameManager: GameManager) {
-    self.gameManager = gameManager
+  internal init() {
     setupControllers()
   }
 
+  /// A manager whose controllers drive `gameManager` from the start.
+  internal convenience init(gameManager: GameManager) {
+    self.init()
+    attach(gameManager)
+  }
+
+  /// Sends controller input to `game` from now on. Input held for the
+  /// previous game is released first, so it never carries over.
+  internal func attach(_ game: GameManager) {
+    guard gameManager !== game else {
+      return
+    }
+    releaseHeldInput()
+    gameManager = game
+  }
+
+  /// Stops sending controller input to `game`, if it is the one receiving it.
+  internal func detach(_ game: GameManager) {
+    guard gameManager === game else {
+      return
+    }
+    releaseHeldInput()
+    gameManager = nil
+  }
+
+  private func releaseHeldInput() {
+    processInput(.idle)
+  }
+
+  // The listening tasks hold the manager weakly, so a manager that is no
+  // longer used is freed and its deinit cancels them
   private func setupControllers() {
     let center: NotificationCenter = NotificationCenter.default
-    connectionTask = Task {
+    connectionTask = Task { [weak self] in
       for await notification in center.notifications(named: .GCControllerDidConnect) {
-        guard !Task.isCancelled else {
+        guard let self, !Task.isCancelled else {
           return
         }
         if let controller = notification.object as? GCController {
@@ -45,11 +80,11 @@ internal class GameControllerManager {
       }
     }
 
-    disconnectionTask = Task {
+    disconnectionTask = Task { [weak self] in
       // A controller that disconnects never sends a release, so let go of
       // whatever it was holding
       for await _ in center.notifications(named: .GCControllerDidDisconnect) {
-        guard !Task.isCancelled else {
+        guard let self, !Task.isCancelled else {
           return
         }
         processInput(.idle)
@@ -136,14 +171,19 @@ internal class GameControllerManager {
     movementTask?.cancel()
     let action: PlayerAction = direction == .left ? .moveLeft : .moveRight
     gameManager?.handleAction(action)
-    movementTask = Task {
+    let repeatDelay: Duration = dasDelay
+    let repeatInterval: Duration = arrInterval
+    movementTask = Task { [weak self] in
       // DAS: initial delay before auto-repeat
-      try? await Task.sleep(for: dasDelay)
+      try? await Task.sleep(for: repeatDelay)
       guard !Task.isCancelled else {
         return
       }
       // ARR: fast repeat
       while !Task.isCancelled {
+        guard let self else {
+          return
+        }
         switch movementDirection {
         case .left:
           gameManager?.handleAction(.moveLeft)
@@ -154,7 +194,7 @@ internal class GameControllerManager {
         case .none:
           break
         }
-        try? await Task.sleep(for: arrInterval)
+        try? await Task.sleep(for: repeatInterval)
         guard !Task.isCancelled else {
           return
         }
