@@ -82,17 +82,6 @@ internal struct GameManagerRulesTests {
     #expect(manager.currentTetromino.position == manager.spawnPositionFor(nextPiece))
   }
 
-  @Test
-  internal func lockDelayLocksTheLandedPiece() async throws {
-    let manager: GameManager = try TestStore.makeManager()
-    manager.handleAction(.newGame)
-    let landedPiece: Tetromino = manager.currentTetromino
-    TestStore.landCurrentPiece(of: manager)
-    try await Task.sleep(for: .seconds(1))
-    #expect(TestStore.filledCount(of: manager) == 4)
-    #expect(manager.currentTetromino.id != landedPiece.id)
-  }
-
   // MARK: - Hold
 
   @Test

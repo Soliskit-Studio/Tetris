@@ -7,7 +7,18 @@
 
 import Foundation
 
+private let fallbackSpawnWidth: Int = 4
+private let spawnCenterDivisor: Int = 2
+
 extension GameManager {
+  // MARK: - Spawn Position
+  internal func spawnPositionFor(_ tetromino: Tetromino) -> Position {
+    let width: Int = tetromino.shape.first?.count ?? fallbackSpawnWidth
+    let spawnColumn: Int = max(0, (columns - width) / spawnCenterDivisor)
+    let spawnRow: Int = 0
+    return Position(row: spawnRow, column: spawnColumn)
+  }
+
   // MARK: - Gameplay Controls
   internal func handleAction(_ action: PlayerAction) {
     switch action {

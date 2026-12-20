@@ -14,9 +14,12 @@ import Testing
 @MainActor
 internal enum TestStore {
   internal static func makeManager() throws -> GameManager {
+    GameManager(store: try makeStore())
+  }
+
+  internal static func makeStore() throws -> UserDefaults {
     let suiteName: String = "TetrisTests-\(UUID().uuidString)"
-    let store: UserDefaults = try #require(UserDefaults(suiteName: suiteName))
-    return GameManager(store: store)
+    return try #require(UserDefaults(suiteName: suiteName))
   }
 
   /// Soft drops the current piece until it rests on something and the lock delay starts.

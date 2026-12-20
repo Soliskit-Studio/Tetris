@@ -13,8 +13,6 @@ private let standardDropLevelStep: Double = 0.02
 private let minimumQuickDropInterval: TimeInterval = 0.03
 private let quickDropIntervalFactor: Double = 0.25
 private let upcomingTetrominoCount: Int = 3
-private let fallbackSpawnWidth: Int = 4
-private let spawnCenterDivisor: Int = 2
 private let doubleLineCount: Int = 2
 private let tripleLineCount: Int = 3
 private let tetrisLineCount: Int = 4
@@ -27,6 +25,8 @@ private let scorePerLevel: Int = 1_000
 @MainActor
 @Observable
 internal class GameManager {
+  internal typealias LockDelaySleep = @MainActor @Sendable (Duration) async throws -> Void
+
   // MARK: - Properties
   /// The store for the high score and the saved game. Tests pass their own store.
   internal let store: UserDefaults
@@ -48,6 +48,7 @@ internal class GameManager {
   private var lowestRow: Int = 0
   private let maxLockDelayResets: Int = 15
   private let lockDelayInterval: TimeInterval = 0.5
+  private let lockDelaySleep: LockDelaySleep
   internal var currentTetromino: Tetromino
   internal var nextTetrominos: [Tetromino]
   internal var heldTetromino: Tetromino?
@@ -106,20 +107,17 @@ internal class GameManager {
     self.init(store: .standard)
   }
 
-  internal init(store: UserDefaults) {
+  internal convenience init(store: UserDefaults) {
+    self.init(store: store) { duration in try await Task.sleep(for: duration) }
+  }
+
+  internal init(store: UserDefaults, lockDelaySleep: @escaping LockDelaySleep) {
     self.store = store
+    self.lockDelaySleep = lockDelaySleep
     currentTetromino = TetrominoFactory.generate()
     nextTetrominos = (0..<upcomingTetrominoCount).map { _ in TetrominoFactory.generate() }
     gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
     gameControllerManager = GameControllerManager(gameManager: self)
-  }
-
-  // MARK: - Spawn Position
-  internal func spawnPositionFor(_ tetromino: Tetromino) -> Position {
-    let width: Int = tetromino.shape.first?.count ?? fallbackSpawnWidth
-    let spawnColumn: Int = max(0, (columns - width) / spawnCenterDivisor)
-    let spawnRow: Int = 0
-    return Position(row: spawnRow, column: spawnColumn)
   }
 
   // MARK: - Tetromino Management
@@ -168,7 +166,7 @@ internal class GameManager {
   internal func startLockDelay() {
     lockDelayTask?.cancel()
     lockDelayTask = Task {
-      try? await Task.sleep(for: .seconds(lockDelayInterval))
+      try? await lockDelaySleep(.seconds(lockDelayInterval))
       guard !Task.isCancelled, state == .playing else {
         return
       }
