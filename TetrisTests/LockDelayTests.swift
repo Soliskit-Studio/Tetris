@@ -25,7 +25,8 @@ internal struct LockDelayTests {
     internal var isWaiting: Bool { deadline != nil }
 
     internal init() {
-      (request, reportRequest) = AsyncStream<Duration>.makeStream(bufferingPolicy: .bufferingOldest(1))
+      (request, reportRequest) =
+        AsyncStream<Duration>.makeStream(bufferingPolicy: .bufferingOldest(1))
       (wake, wakeSignal) = AsyncStream<Void>.makeStream()
     }
 
