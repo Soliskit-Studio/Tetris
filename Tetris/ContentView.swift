@@ -65,8 +65,18 @@ internal struct ContentView: View {
         )
       #endif
     }
+    // The game in the active window receives controller input. SwiftUI can
+    // create spare games while it builds views; only the shown one attaches.
+    .onAppear {
+      GameControllerManager.shared.attach(gameManager)
+    }
+    .onDisappear {
+      GameControllerManager.shared.detach(gameManager)
+    }
     .onChange(of: scenePhase) { _, newPhase in
-      if newPhase != .active {
+      if newPhase == .active {
+        GameControllerManager.shared.attach(gameManager)
+      } else {
         gameManager.pauseForBackground()
       }
     }
