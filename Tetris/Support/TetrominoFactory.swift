@@ -82,6 +82,12 @@ internal enum TetrominoFactory {
     ],
   ]
 
+  /// Any one piece, for previews and tests. Games draw from their own bag.
+  internal static func generate() -> Tetromino {
+    var bag: Bag = Bag()
+    return bag.draw()
+  }
+
   /// The seven built-in pieces, in the order I, O, T, S, Z, J, L.
   internal static func allPieces() -> [Tetromino] {
     [iPiece(), oPiece(), tPiece(), sPiece(), zPiece(), jPiece(), lPiece()]

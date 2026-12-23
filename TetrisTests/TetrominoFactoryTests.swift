@@ -29,12 +29,6 @@ internal struct TetrominoFactoryTests {
     return Set(expectedMatrices)
   }
 
-  /// The first piece from a fresh bag.
-  private static func firstDraw() -> Tetromino {
-    var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
-    return bag.draw()
-  }
-
   /// A game's first seven pieces: its current piece, its upcoming pieces, then one more each turn.
   private static func firstSevenShapes(of manager: GameManager) throws -> [[[Bool]]] {
     var shapes: [[[Bool]]] = [manager.currentTetromino.shape]
@@ -48,7 +42,7 @@ internal struct TetrominoFactoryTests {
 
   @Test
   internal func generatesTetrominoWithNonEmptyShape() {
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(!tetromino.shape.isEmpty)
     let hasAtLeastOneBlock: Bool = tetromino.shape.contains { row in
       row.contains(true)
@@ -58,25 +52,25 @@ internal struct TetrominoFactoryTests {
 
   @Test
   internal func generatedTetrominoHasRotations() {
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(!tetromino.rotations.isEmpty)
   }
 
   @Test
   internal func generatedTetrominoHasWallKickData() {
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(!tetromino.wallKickData.isEmpty)
   }
 
   @Test
   internal func generatedTetrominoStartsAtTopOfBoard() {
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(tetromino.position.row == 0)
   }
 
   @Test
   internal func generatedTetrominoStartsNearCenter() {
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(tetromino.position.column >= 3)
     #expect(tetromino.position.column <= 5)
   }
@@ -87,19 +81,19 @@ internal struct TetrominoFactoryTests {
       repeating: Array(repeating: GameCell(), count: 10),
       count: 20
     )
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(tetromino.fitsWithin(gameBoard: board))
   }
 
   @Test
   internal func generatedTetrominoStartsAtRotationStateZero() {
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(tetromino.rotationState == 0)
   }
 
   @Test
   internal func shapeMatchesFirstRotation() {
-    let tetromino: Tetromino = Self.firstDraw()
+    let tetromino: Tetromino = TetrominoFactory.generate()
     #expect(tetromino.shape == tetromino.rotations[0])
   }
 
@@ -118,10 +112,9 @@ internal struct TetrominoFactoryTests {
 
   @Test
   internal func multipleGenerationsProduceDifferentPieces() {
-    var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
     var shapes: Set<String> = Set<String>()
     for _ in 0..<100 {
-      let tetromino: Tetromino = bag.draw()
+      let tetromino: Tetromino = TetrominoFactory.generate()
       let description: String = tetromino.shape.description
       shapes.insert(description)
     }
