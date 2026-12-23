@@ -26,8 +26,6 @@ internal enum TetrominoFactory {
     }
   }
 
-  private static var bag: Bag = Bag()
-
   // MARK: - SRS Wall Kick Data
   // Offsets are Position(row, column) where +row = down, +col = right.
   // Derived from the SRS spec: (x, y) with +x = right, +y = up → Position(row: -y, column: x).
@@ -83,10 +81,6 @@ internal enum TetrominoFactory {
       Position(row: twoCellKickOffset, column: 1), Position(row: -1, column: -twoCellKickOffset),
     ],
   ]
-
-  internal static func generate() -> Tetromino {
-    bag.draw()
-  }
 
   /// The seven built-in pieces, in the order I, O, T, S, Z, J, L.
   internal static func allPieces() -> [Tetromino] {

@@ -48,6 +48,8 @@ internal class GameManager {
   private let maxLockDelayResets: Int = 15
   private let lockDelayInterval: TimeInterval = 0.5
   private let lockDelaySleep: LockDelaySleep
+  /// Each game draws from its own bag, so games in other windows don't take its pieces.
+  internal var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
   internal var currentTetromino: Tetromino
   internal var nextTetrominos: [Tetromino]
   internal var heldTetromino: Tetromino?
@@ -113,15 +115,17 @@ internal class GameManager {
   internal init(store: UserDefaults, lockDelaySleep: @escaping LockDelaySleep) {
     self.store = store
     self.lockDelaySleep = lockDelaySleep
-    currentTetromino = TetrominoFactory.generate()
-    nextTetrominos = (0..<upcomingTetrominoCount).map { _ in TetrominoFactory.generate() }
+    var firstBag: TetrominoFactory.Bag = TetrominoFactory.Bag()
+    currentTetromino = firstBag.draw()
+    nextTetrominos = (0..<upcomingTetrominoCount).map { _ in firstBag.draw() }
+    bag = firstBag
     gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
   }
 
   // MARK: - Tetromino Management
   internal func generateNextTetromino() {
     currentTetromino = nextTetrominos.removeFirst()
-    nextTetrominos.append(TetrominoFactory.generate())
+    nextTetrominos.append(bag.draw())
     canHoldTetromino = true
     cancelLockDelay()
 

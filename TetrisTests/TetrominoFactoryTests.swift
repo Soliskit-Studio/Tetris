@@ -29,9 +29,26 @@ internal struct TetrominoFactoryTests {
     return Set(expectedMatrices)
   }
 
+  /// The first piece from a fresh bag.
+  private static func firstDraw() -> Tetromino {
+    var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
+    return bag.draw()
+  }
+
+  /// A game's first seven pieces: its current piece, its upcoming pieces, then one more each turn.
+  private static func firstSevenShapes(of manager: GameManager) throws -> [[[Bool]]] {
+    var shapes: [[[Bool]]] = [manager.currentTetromino.shape]
+    shapes += manager.nextTetrominos.map(\.shape)
+    while shapes.count < 7 {
+      manager.generateNextTetromino()
+      shapes.append(try #require(manager.nextTetrominos.last).shape)
+    }
+    return shapes
+  }
+
   @Test
   internal func generatesTetrominoWithNonEmptyShape() {
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(!tetromino.shape.isEmpty)
     let hasAtLeastOneBlock: Bool = tetromino.shape.contains { row in
       row.contains(true)
@@ -41,25 +58,25 @@ internal struct TetrominoFactoryTests {
 
   @Test
   internal func generatedTetrominoHasRotations() {
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(!tetromino.rotations.isEmpty)
   }
 
   @Test
   internal func generatedTetrominoHasWallKickData() {
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(!tetromino.wallKickData.isEmpty)
   }
 
   @Test
   internal func generatedTetrominoStartsAtTopOfBoard() {
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(tetromino.position.row == 0)
   }
 
   @Test
   internal func generatedTetrominoStartsNearCenter() {
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(tetromino.position.column >= 3)
     #expect(tetromino.position.column <= 5)
   }
@@ -70,39 +87,20 @@ internal struct TetrominoFactoryTests {
       repeating: Array(repeating: GameCell(), count: 10),
       count: 20
     )
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(tetromino.fitsWithin(gameBoard: board))
   }
 
   @Test
   internal func generatedTetrominoStartsAtRotationStateZero() {
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(tetromino.rotationState == 0)
   }
 
   @Test
   internal func shapeMatchesFirstRotation() {
-    let tetromino: Tetromino = TetrominoFactory.generate()
+    let tetromino: Tetromino = Self.firstDraw()
     #expect(tetromino.shape == tetromino.rotations[0])
-  }
-
-  @Test
-  internal func consecutiveBagsContainTheSevenExpectedSpawnShapes() {
-    let expectedShapes: Set<[[Bool]]> = Self.expectedSpawnShapes()
-    let bagSize: Int = 7
-    // Earlier tests may leave a partial bag. Allow up to six leading draws.
-    let sampleSize: Int = 3 * bagSize - 1
-    let shapes: [[[Bool]]] = (0..<sampleSize).map { _ in
-      TetrominoFactory.generate().shape
-    }
-    #expect(shapes.allSatisfy { expectedShapes.contains($0) })
-    let hasTwoCompleteBags: Bool = (0..<bagSize).contains { offset in
-      let split: Int = offset + bagSize
-      let first: Set<[[Bool]]> = Set(shapes[offset..<split])
-      let second: Set<[[Bool]]> = Set(shapes[split..<(split + bagSize)])
-      return first == expectedShapes && second == expectedShapes
-    }
-    #expect(hasTwoCompleteBags)
   }
 
   @Test
@@ -120,12 +118,38 @@ internal struct TetrominoFactoryTests {
 
   @Test
   internal func multipleGenerationsProduceDifferentPieces() {
+    var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
     var shapes: Set<String> = Set<String>()
     for _ in 0..<100 {
-      let tetromino: Tetromino = TetrominoFactory.generate()
+      let tetromino: Tetromino = bag.draw()
       let description: String = tetromino.shape.description
       shapes.insert(description)
     }
     #expect(shapes.count > 1)
+  }
+
+  @Test
+  internal func anotherGameDoesNotTakePiecesFromThisGamesBag() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    let other: GameManager = try TestStore.makeManager()
+    for _ in 0..<5 {
+      other.generateNextTetromino()
+    }
+
+    let shapes: [[[Bool]]] = try Self.firstSevenShapes(of: manager)
+    #expect(Set(shapes) == Self.expectedSpawnShapes())
+  }
+
+  @Test
+  internal func aNewGameStartsWithAFreshBag() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.generateNextTetromino()
+    manager.generateNextTetromino()
+
+    manager.handleAction(.newGame)
+    manager.stopGameLoop()
+
+    let shapes: [[[Bool]]] = try Self.firstSevenShapes(of: manager)
+    #expect(Set(shapes) == Self.expectedSpawnShapes())
   }
 }
