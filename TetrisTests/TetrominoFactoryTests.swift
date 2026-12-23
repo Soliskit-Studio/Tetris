@@ -40,6 +40,18 @@ internal struct TetrominoFactoryTests {
     return shapes
   }
 
+  /// Copy the active bag without advancing the game. The old shared generator
+  /// exposed no game-owned bag, so the regression can also run on the old build.
+  private static func nextPieceInOwnedBag(of manager: GameManager) throws -> Tetromino {
+    // Inspect by type so the test doesn't depend on @Observable's storage name.
+    let bags: [TetrominoFactory.Bag] = Mirror(reflecting: manager).children.compactMap { child in
+      child.value as? TetrominoFactory.Bag
+    }
+    try #require(bags.count == 1)
+    var bag: TetrominoFactory.Bag = try #require(bags.first)
+    return bag.draw()
+  }
+
   @Test
   internal func generatesTetrominoWithNonEmptyShape() {
     let tetromino: Tetromino = TetrominoFactory.generate()
@@ -124,13 +136,16 @@ internal struct TetrominoFactoryTests {
   @Test
   internal func anotherGameDoesNotTakePiecesFromThisGamesBag() throws {
     let manager: GameManager = try TestStore.makeManager()
+    let expected: Tetromino = try Self.nextPieceInOwnedBag(of: manager)
     let other: GameManager = try TestStore.makeManager()
     for _ in 0..<5 {
       other.generateNextTetromino()
     }
 
-    let shapes: [[[Bool]]] = try Self.firstSevenShapes(of: manager)
-    #expect(Set(shapes) == Self.expectedSpawnShapes())
+    let next: Tetromino = try Self.nextPieceInOwnedBag(of: manager)
+    #expect(next.id == expected.id)
+    manager.generateNextTetromino()
+    #expect(manager.nextTetrominos.last?.id == expected.id)
   }
 
   @Test
@@ -138,10 +153,14 @@ internal struct TetrominoFactoryTests {
     let manager: GameManager = try TestStore.makeManager()
     manager.generateNextTetromino()
     manager.generateNextTetromino()
+    let unplayed: Tetromino = try Self.nextPieceInOwnedBag(of: manager)
 
     manager.handleAction(.newGame)
     manager.stopGameLoop()
 
+    // Six pieces were drawn from the old bag. The new game must not
+    // start with the old bag's last piece, even if its shape matches.
+    #expect(manager.currentTetromino.id != unplayed.id)
     let shapes: [[[Bool]]] = try Self.firstSevenShapes(of: manager)
     #expect(Set(shapes) == Self.expectedSpawnShapes())
   }
