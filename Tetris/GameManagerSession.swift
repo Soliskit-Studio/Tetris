@@ -16,8 +16,9 @@ extension GameManager {
     gameBoard = Array(repeating: Array(repeating: GameCell(), count: columns), count: rows)
     score = 0
     level = 1
-    currentTetromino = TetrominoFactory.generate()
-    nextTetrominos = (0..<upcomingTetrominoCount).map { _ in TetrominoFactory.generate() }
+    bag = TetrominoFactory.Bag()
+    currentTetromino = bag.draw()
+    nextTetrominos = (0..<upcomingTetrominoCount).map { _ in bag.draw() }
     heldTetromino = nil
     canHoldTetromino = true
     cancelLockDelay()

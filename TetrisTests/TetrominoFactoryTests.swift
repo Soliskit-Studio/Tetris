@@ -29,6 +29,29 @@ internal struct TetrominoFactoryTests {
     return Set(expectedMatrices)
   }
 
+  /// A game's first seven pieces: its current piece, its upcoming pieces, then one more each turn.
+  private static func firstSevenShapes(of manager: GameManager) throws -> [[[Bool]]] {
+    var shapes: [[[Bool]]] = [manager.currentTetromino.shape]
+    shapes += manager.nextTetrominos.map(\.shape)
+    while shapes.count < 7 {
+      manager.generateNextTetromino()
+      shapes.append(try #require(manager.nextTetrominos.last).shape)
+    }
+    return shapes
+  }
+
+  /// Copy the active bag without advancing the game. The old shared generator
+  /// exposed no game-owned bag, so the regression can also run on the old build.
+  private static func nextPieceInOwnedBag(of manager: GameManager) throws -> Tetromino {
+    // Inspect by type so the test doesn't depend on @Observable's storage name.
+    let bags: [TetrominoFactory.Bag] = Mirror(reflecting: manager).children.compactMap { child in
+      child.value as? TetrominoFactory.Bag
+    }
+    try #require(bags.count == 1)
+    var bag: TetrominoFactory.Bag = try #require(bags.first)
+    return bag.draw()
+  }
+
   @Test
   internal func generatesTetrominoWithNonEmptyShape() {
     let tetromino: Tetromino = TetrominoFactory.generate()
@@ -87,25 +110,6 @@ internal struct TetrominoFactoryTests {
   }
 
   @Test
-  internal func consecutiveBagsContainTheSevenExpectedSpawnShapes() {
-    let expectedShapes: Set<[[Bool]]> = Self.expectedSpawnShapes()
-    let bagSize: Int = 7
-    // Earlier tests may leave a partial bag. Allow up to six leading draws.
-    let sampleSize: Int = 3 * bagSize - 1
-    let shapes: [[[Bool]]] = (0..<sampleSize).map { _ in
-      TetrominoFactory.generate().shape
-    }
-    #expect(shapes.allSatisfy { expectedShapes.contains($0) })
-    let hasTwoCompleteBags: Bool = (0..<bagSize).contains { offset in
-      let split: Int = offset + bagSize
-      let first: Set<[[Bool]]> = Set(shapes[offset..<split])
-      let second: Set<[[Bool]]> = Set(shapes[split..<(split + bagSize)])
-      return first == expectedShapes && second == expectedShapes
-    }
-    #expect(hasTwoCompleteBags)
-  }
-
-  @Test
   internal func aFreshBagDrawsEachSpawnShapeOnceBeforeRefilling() {
     var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
     let expectedShapes: Set<[[Bool]]> = Self.expectedSpawnShapes()
@@ -127,5 +131,37 @@ internal struct TetrominoFactoryTests {
       shapes.insert(description)
     }
     #expect(shapes.count > 1)
+  }
+
+  @Test
+  internal func anotherGameDoesNotTakePiecesFromThisGamesBag() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    let expected: Tetromino = try Self.nextPieceInOwnedBag(of: manager)
+    let other: GameManager = try TestStore.makeManager()
+    for _ in 0..<5 {
+      other.generateNextTetromino()
+    }
+
+    let next: Tetromino = try Self.nextPieceInOwnedBag(of: manager)
+    #expect(next.id == expected.id)
+    manager.generateNextTetromino()
+    #expect(manager.nextTetrominos.last?.id == expected.id)
+  }
+
+  @Test
+  internal func aNewGameStartsWithAFreshBag() throws {
+    let manager: GameManager = try TestStore.makeManager()
+    manager.generateNextTetromino()
+    manager.generateNextTetromino()
+    let unplayed: Tetromino = try Self.nextPieceInOwnedBag(of: manager)
+
+    manager.handleAction(.newGame)
+    manager.stopGameLoop()
+
+    // Six pieces were drawn from the old bag. The new game must not
+    // start with the old bag's last piece, even if its shape matches.
+    #expect(manager.currentTetromino.id != unplayed.id)
+    let shapes: [[[Bool]]] = try Self.firstSevenShapes(of: manager)
+    #expect(Set(shapes) == Self.expectedSpawnShapes())
   }
 }
