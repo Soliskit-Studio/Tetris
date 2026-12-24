@@ -14,6 +14,32 @@ import SwiftUI
 /// finger, a resize or a pause spoils the press, and the lift after a drop
 /// is not a tap. Once the falling piece changes, the rest of a drag does nothing.
 internal struct BoardTouchTracker: Sendable {
+  /// Selects a primary contact without handing its drag to a finger that overlapped it.
+  internal struct ContactSelection<ID: Hashable> {
+    internal private(set) var primary: ID?
+    private var secondary: Set<ID> = []
+
+    internal mutating func update(_ events: [(id: ID, phase: SpatialEventCollection.Event.Phase)]) {
+      let active: [ID] = events.filter { $0.phase == .active }.map(\.id)
+      secondary.formIntersection(active)
+      // Retire a terminal primary before marking new contacts as secondary.
+      if let primary, active.contains(primary) {
+        secondary.formUnion(active.filter { $0 != primary })
+      } else {
+        let next: ID? = active.first { !secondary.contains($0) }
+        primary = next
+        if let next {
+          secondary.formUnion(active.filter { $0 != next })
+        }
+      }
+    }
+
+    internal mutating func reset() {
+      primary = nil
+      secondary.removeAll()
+    }
+  }
+
   /// The turn the touch started on, even if the same piece comes back from hold.
   private var turn: UInt64?
 

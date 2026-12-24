@@ -74,6 +74,31 @@ internal struct BoardTouchTrackerTests {
   }
 
   @Test
+  internal func freshContactCanStartInTheCancelledPrimarysBatch() {
+    var selection: BoardTouchTracker.ContactSelection<Int> = .init()
+    selection.update([(1, .active)])
+    #expect(selection.primary == 1)
+    selection.update([(1, .cancelled), (2, .active)])
+    #expect(selection.primary == 2)
+    selection.update([(2, .active)])
+    #expect(selection.primary == 2)
+  }
+
+  @Test
+  internal func overlappingContactDoesNotTakeOverAfterCancellation() {
+    var selection: BoardTouchTracker.ContactSelection<Int> = .init()
+    selection.update([(1, .active)])
+    selection.update([(1, .active), (2, .active)])
+    #expect(selection.primary == 1)
+    selection.update([(1, .cancelled), (2, .active)])
+    #expect(selection.primary == nil)
+    selection.update([(2, .active)])
+    #expect(selection.primary == nil)
+    selection.update([(2, .ended), (3, .active)])
+    #expect(selection.primary == 3)
+  }
+
+  @Test
   @MainActor
   internal func holdingAndBringingBackTheSamePieceDoesNotReviveTheDrag() throws {
     let manager: GameManager = try TestStore.makeManager()

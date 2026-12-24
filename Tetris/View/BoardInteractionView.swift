@@ -24,8 +24,8 @@ internal struct BoardInteractionView: View {
   @State private var cellWidth: CGFloat = 32
   @State private var horizontalDragOffset: CGFloat = 0
   @GestureState private var boardGestureActive: Bool = false
-  @State private var primaryTouchID: SpatialEventCollection.Event.ID?
-  @State private var secondaryTouchIDs: Set<SpatialEventCollection.Event.ID> = []
+  @State private var touchSelection:
+    BoardTouchTracker.ContactSelection<SpatialEventCollection.Event.ID> = .init()
   @State private var touchOrigin: CGPoint = .zero
   @State private var touchTracker: BoardTouchTracker = BoardTouchTracker()
   @State private var longPressTask: Task<Void, Never>?
@@ -81,36 +81,35 @@ internal struct BoardInteractionView: View {
   }
 
   private func handleBoardTouches(_ events: SpatialEventCollection, gestureEnded: Bool = false) {
-    let activeEvents: [SpatialEventCollection.Event] = events.filter { $0.phase == .active }
-    let activeIDs: [SpatialEventCollection.Event.ID] = activeEvents.map(\.id)
-    secondaryTouchIDs.formIntersection(activeIDs)
-
-    if let id = primaryTouchID {
-      if let event = events.first(where: { $0.id == id }) {
-        // A second finger cannot take over this gesture or turn a lift into a tap.
-        let secondary: [SpatialEventCollection.Event.ID] = activeIDs.filter { $0 != id }
-        if !secondary.isEmpty {
-          secondaryTouchIDs.formUnion(secondary)
-          spoilLongPress()
-        }
-        handleTrackedTouch(event, gestureEnded: gestureEnded)
-        return
-      }
-      // A new event can arrive before the canceled gesture's state reset is observed.
-      finishBoardTouch(phase: .cancelled)
+    let previous: SpatialEventCollection.Event.ID? = touchSelection.primary
+    if gestureEnded {
+      touchSelection.reset()
+    } else {
+      touchSelection.update(events.map { ($0.id, $0.phase) })
     }
-    guard !gestureEnded,
-      let event = activeEvents.first(where: { !secondaryTouchIDs.contains($0.id) })
+    let primary: SpatialEventCollection.Event.ID? = touchSelection.primary
+    let activeCount: Int = events.count { $0.phase == .active }
+
+    if let previous {
+      if activeCount > 1 {
+        spoilLongPress()
+      }
+      if let event = events.first(where: { $0.id == previous }) {
+        handleTrackedTouch(event, gestureEnded: gestureEnded)
+      } else {
+        finishBoardTouch(phase: .cancelled)
+      }
+    }
+    guard let primary, primary != previous,
+      let event = events.first(where: { $0.id == primary })
     else {
       return
     }
-    primaryTouchID = event.id
     touchOrigin = event.location
     touchTracker.begin(turn: gameManager.fallingPieceTurn)
-    if activeEvents.count == 1 {
-      scheduleLongPress(for: event.id)
+    if activeCount == 1 {
+      scheduleLongPress(for: primary)
     } else {
-      secondaryTouchIDs.formUnion(activeIDs.filter { $0 != event.id })
       spoilLongPress()
     }
   }
@@ -140,7 +139,6 @@ internal struct BoardInteractionView: View {
     let rotates: Bool = touchTracker.finish(
       phase: phase, currentTurn: gameManager.fallingPieceTurn, withinWobble: withinWobble
     )
-    primaryTouchID = nil
     touchOrigin = .zero
     longPressTask?.cancel()
     longPressTask = nil
@@ -150,14 +148,14 @@ internal struct BoardInteractionView: View {
 
   private func resetBoardGesture() {
     finishBoardTouch(phase: .cancelled)
-    secondaryTouchIDs.removeAll()
+    touchSelection.reset()
   }
 
   private func scheduleLongPress(for id: SpatialEventCollection.Event.ID) {
     longPressTask?.cancel()
     longPressTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(longPressMilliseconds))
-      guard !Task.isCancelled, primaryTouchID == id else {
+      guard !Task.isCancelled, touchSelection.primary == id else {
         return
       }
       if touchTracker.shouldDrop(currentTurn: gameManager.fallingPieceTurn) {
