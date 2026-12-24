@@ -1,19 +1,19 @@
 # Tetris
 
-Tetris for iPhone and Mac, built with SwiftUI.
+Tetris for iPhone, iPad and Mac, built with SwiftUI.
 
-Play with touch, a game controller, or on iPhone a keyboard. The keyboard
-handler is built only where UIKit is available, so the Mac build has no
-keyboard controls. Clear lines, hold a piece for later, and keep your best
+Play with touch, a game controller, or on iPhone and iPad a keyboard. The
+keyboard handler is built only where UIKit is available, so the Mac build has
+no keyboard controls. Clear lines, hold a piece for later, and keep your best
 score on the device.
 
 ## Run the project
 
-Requires Xcode 26 or newer; the app targets iOS 26 and macOS 26.
+Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
 
 1. Clone this repository and open `Tetris.xcodeproj` in Xcode.
-2. Select the **Tetris** scheme and an iPhone simulator or device, or
-   My Mac.
+2. Select the **Tetris** scheme and an iPhone or iPad simulator or device,
+   or My Mac.
 3. Run with Cmd-R. Run the tests with Cmd-U.
 
 ## Features
