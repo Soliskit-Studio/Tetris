@@ -14,9 +14,9 @@ private let ghostLineWidth: CGFloat = 1.5
 private let springDuration: Double = 0.12
 
 internal struct GameBoardView: View {
-  private let rows: Int = 20
-  private let columns: Int = 10
   internal var gameManager: GameManager
+  private var rows: Int { gameManager.rows }
+  private var columns: Int { gameManager.columns }
   /// Fractional horizontal drag offset in points, applied visually to the active piece.
   internal var horizontalDragOffset: CGFloat = 0
 
