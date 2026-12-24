@@ -94,6 +94,8 @@ internal struct ContentView: View {
     .onChange(of: gameManager.state) { _, _ in
       spoilLongPress()
     }
+    // The next piece starts on its own column, even under a resting finger.
+    .onChange(of: gameManager.currentTetromino.id) { horizontalDragOffset = 0 }
   }
 
   private var backgroundGradient: some View {
@@ -197,12 +199,15 @@ internal struct ContentView: View {
   #endif
 
   private func handleTouchChange(_ gesture: DragGesture.Value) {
-    if !touchTracker.isTracking {
-      touchTracker.begin(pieceID: gameManager.currentTetromino.id)
+    let currentPieceID: UUID = gameManager.currentTetromino.id
+    if touchTracker.isNewTouch(from: gesture.startLocation) {
+      // A canceled touch never reaches its end, so clear what it left behind.
+      handleDragEnd()
+      touchTracker.begin(pieceID: currentPieceID, from: gesture.startLocation)
       scheduleLongPress()
     }
     let distance: CGFloat = hypot(gesture.translation.width, gesture.translation.height)
-    if distance > tapWobblePoints {
+    if distance > tapWobblePoints, touchTracker.controls(currentPieceID: currentPieceID) {
       // Past the tap wobble this is a drag: it can no longer drop or rotate.
       spoilLongPress()
       handleDragChange(gesture)
