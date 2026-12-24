@@ -50,7 +50,15 @@ internal class GameManager {
   private let lockDelaySleep: LockDelaySleep
   /// Each game draws from its own bag, so games in other windows don't take its pieces.
   internal var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
-  internal var currentTetromino: Tetromino
+  /// A held piece keeps its ID, but each turn as the falling piece is new.
+  internal private(set) var fallingPieceTurn: UInt64 = 0
+  internal var currentTetromino: Tetromino {
+    didSet {
+      if oldValue.id != currentTetromino.id {
+        fallingPieceTurn &+= 1
+      }
+    }
+  }
   internal var nextTetrominos: [Tetromino]
   internal var heldTetromino: Tetromino?
   internal var canHoldTetromino: Bool = true
@@ -267,17 +275,6 @@ internal class GameManager {
       highScore = score
     }
     return true
-  }
-
-  internal func isValidTetrominoPosition(tetromino: Tetromino, at position: Position) -> Bool {
-    let newTetromino: Tetromino = Tetromino(
-      shape: tetromino.shape,
-      color: tetromino.color,
-      position: position,
-      rotations: tetromino.rotations,
-      wallKickData: tetromino.wallKickData
-    )
-    return newTetromino.fitsWithin(gameBoard: gameBoard)
   }
 
   // MARK: - Ghost Piece

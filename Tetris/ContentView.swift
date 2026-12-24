@@ -18,12 +18,6 @@ private let largePreviewSize: CGFloat = 60
 private let smallPreviewSize: CGFloat = 44
 private let upcomingTetrominoCount: Int = 3
 private let dimmedPreviewOpacity: Double = 0.6
-private let boardPadding: CGFloat = 8
-private let boardCornerRadius: CGFloat = 20
-private let tapWobblePoints: CGFloat = 10
-private let longPressMilliseconds: Int = 500
-private let halfCellFactor: CGFloat = 0.5
-private let resetSpringDuration: Double = 0.08
 
 internal struct ContentView: View {
   @Environment(\.scenePhase)
@@ -37,12 +31,6 @@ internal struct ContentView: View {
 
   @AppStorage("highScore")
   private var highScore: Int = 0
-  @State private var dragCellOffset: Int = 0
-  @State private var dragRowOffset: Int = 0
-  @State private var cellWidth: CGFloat = 32
-  @State private var horizontalDragOffset: CGFloat = 0
-  @State private var touchTracker: BoardTouchTracker = BoardTouchTracker()
-  @State private var longPressTask: Task<Void, Never>?
 
   internal var body: some View {
     ZStack {
@@ -52,7 +40,7 @@ internal struct ContentView: View {
         VStack(spacing: mainStackSpacing) {
           scoreHeader
           previewRow
-          boardView
+          BoardInteractionView(gameManager: gameManager)
           ButtonView(gameManager: gameManager)
         }
         .padding()
@@ -91,11 +79,6 @@ internal struct ContentView: View {
         gameManager.pauseForBackground()
       }
     }
-    .onChange(of: gameManager.state) { _, _ in
-      spoilLongPress()
-    }
-    // The next piece starts on its own column, even under a resting finger.
-    .onChange(of: gameManager.currentTetromino.id) { horizontalDragOffset = 0 }
   }
 
   private var backgroundGradient: some View {
@@ -151,43 +134,6 @@ internal struct ContentView: View {
     }
   }
 
-  private var boardView: some View {
-    GameBoardView(gameManager: gameManager, horizontalDragOffset: horizontalDragOffset)
-      .aspectRatio(CGFloat(gameManager.columns) / CGFloat(gameManager.rows), contentMode: .fit)
-      .onGeometryChange(for: CGFloat.self) { proxy in
-        proxy.size.width / CGFloat(gameManager.columns)
-      } action: { newValue in
-        cellWidth = newValue
-        // A resize moves the board under the finger, so a held press is canceled.
-        spoilLongPress()
-      }
-      .padding(boardPadding)
-      .glassEffect(.regular, in: .rect(cornerRadius: boardCornerRadius))
-      .gesture(
-        DragGesture(minimumDistance: 0)
-          .onChanged { gesture in
-            handleTouchChange(gesture)
-          }
-          .onEnded { gesture in
-            handleTouchEnd(gesture)
-          }
-      )
-      .simultaneousGesture(
-        SpatialEventGesture()
-          .onChanged { events in
-            // A second finger spoils the press: no drop and no rotate.
-            let activeTouches: Int = events.count { $0.phase == .active }
-            if activeTouches > 1 {
-              spoilLongPress()
-            }
-          }
-      )
-      .accessibilityAddTraits(.isButton)
-      .accessibilityAction(.default) {
-        gameManager.handleAction(.rotate)
-      }
-  }
-
   #if os(macOS)
     internal init() {
       self.init(gameManager: GameManager())
@@ -197,112 +143,6 @@ internal struct ContentView: View {
       _gameManager = State(initialValue: gameManager)
     }
   #endif
-
-  private func handleTouchChange(_ gesture: DragGesture.Value) {
-    let currentPieceID: UUID = gameManager.currentTetromino.id
-    if touchTracker.isNewTouch(from: gesture.startLocation) {
-      // A canceled touch never reaches its end, so clear what it left behind.
-      handleDragEnd()
-      touchTracker.begin(pieceID: currentPieceID, from: gesture.startLocation)
-      scheduleLongPress()
-    }
-    let distance: CGFloat = hypot(gesture.translation.width, gesture.translation.height)
-    if distance > tapWobblePoints, touchTracker.controls(currentPieceID: currentPieceID) {
-      // Past the tap wobble this is a drag: it can no longer drop or rotate.
-      spoilLongPress()
-      handleDragChange(gesture)
-    }
-  }
-
-  private func handleTouchEnd(_ gesture: DragGesture.Value) {
-    let distance: CGFloat = hypot(gesture.translation.width, gesture.translation.height)
-    let liftIsTap: Bool = touchTracker.liftIsTap(currentPieceID: gameManager.currentTetromino.id)
-    if distance <= tapWobblePoints, liftIsTap {
-      gameManager.handleAction(.rotate)
-    }
-    longPressTask?.cancel()
-    longPressTask = nil
-    touchTracker.end()
-    handleDragEnd()
-  }
-
-  private func scheduleLongPress() {
-    longPressTask?.cancel()
-    longPressTask = Task { @MainActor in
-      try? await Task.sleep(for: .milliseconds(longPressMilliseconds))
-      guard !Task.isCancelled else {
-        return
-      }
-      if touchTracker.shouldDrop(currentPieceID: gameManager.currentTetromino.id) {
-        // The drop ends the press's control, so the lift is not a tap.
-        touchTracker.noteDrop()
-        gameManager.handleAction(.drop)
-      }
-    }
-  }
-
-  private func spoilLongPress() {
-    touchTracker.spoil()
-    longPressTask?.cancel()
-    longPressTask = nil
-  }
-
-  private func handleDragChange(_ gesture: DragGesture.Value) {
-    let newColOffset: Int = Int(gesture.translation.width / cellWidth)
-    let colDelta: Int = newColOffset - dragCellOffset
-    if colDelta != 0 {
-      let action: PlayerAction = colDelta > 0 ? .moveRight : .moveLeft
-      for _ in 0..<abs(colDelta) {
-        gameManager.handleAction(action)
-      }
-      dragCellOffset = newColOffset
-    }
-
-    // Fractional offset within the current cell for smooth visual tracking
-    let fractional: CGFloat =
-      gesture.translation.width - CGFloat(dragCellOffset) * cellWidth
-    let clamped: CGFloat = max(
-      -cellWidth * halfCellFactor, min(cellWidth * halfCellFactor, fractional)
-    )
-
-    // Clamp further so the piece doesn't visually leave the board
-    let tetromino: Tetromino = gameManager.currentTetromino
-    let leftmostCol: Int = tetromino.shape.reduce(Int.max) { result, row in
-      let minInRow: Int =
-        row.enumerated().filter(\.element).map(\.offset).min() ?? Int.max
-      return min(result, minInRow)
-    }
-    let rightmostCol: Int = tetromino.shape.reduce(Int.min) { result, row in
-      let maxInRow: Int =
-        row.enumerated().filter(\.element).map(\.offset).max() ?? Int.min
-      return max(result, maxInRow)
-    }
-    let leftPixelMargin: CGFloat =
-      CGFloat(tetromino.position.column + leftmostCol) * cellWidth
-    let rightPixelMargin: CGFloat =
-      (CGFloat(gameManager.columns - 1 - (tetromino.position.column + rightmostCol))) * cellWidth
-    horizontalDragOffset = max(-leftPixelMargin, min(rightPixelMargin, clamped))
-
-    let newRowOffset: Int = max(0, Int(gesture.translation.height / cellWidth))
-    let rowDelta: Int = newRowOffset - dragRowOffset
-    if rowDelta > 0 {
-      for _ in 0..<rowDelta {
-        gameManager.softDrop()
-      }
-      dragRowOffset = newRowOffset
-    }
-  }
-
-  private func handleDragEnd() {
-    if dragRowOffset > 0 {
-      gameManager.endSoftDrop()
-    }
-    dragCellOffset = 0
-    dragRowOffset = 0
-    withAnimation(.interpolatingSpring(duration: resetSpringDuration, bounce: 0)) {
-      horizontalDragOffset = 0
-    }
-  }
 }
 
 #Preview("Content View") {

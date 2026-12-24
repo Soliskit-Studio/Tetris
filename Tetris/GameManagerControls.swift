@@ -19,6 +19,17 @@ extension GameManager {
     return Position(row: spawnRow, column: spawnColumn)
   }
 
+  internal func isValidTetrominoPosition(tetromino: Tetromino, at position: Position) -> Bool {
+    let newTetromino: Tetromino = Tetromino(
+      shape: tetromino.shape,
+      color: tetromino.color,
+      position: position,
+      rotations: tetromino.rotations,
+      wallKickData: tetromino.wallKickData
+    )
+    return newTetromino.fitsWithin(gameBoard: gameBoard)
+  }
+
   // MARK: - Gameplay Controls
   internal func handleAction(_ action: PlayerAction) {
     switch action {
