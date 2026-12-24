@@ -35,8 +35,8 @@ Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
 - Touch: drag on the board to move the piece, drag down to soft drop,
   hold still to hard drop, tap the board to rotate, tap the held piece to
   swap it; on-screen buttons for new game, continue and pause
-- Keyboard (iPhone, not the Mac build): A and D move, W rotates,
-  S hard drops, H holds
+- Keyboard (iPhone and iPad): A and D move, W rotates, S hard drops,
+  H holds. The Mac build has no keyboard controls.
 - Game controller: any controller that offers Apple's standard
   extended-gamepad profile (dual sticks and the usual buttons), through
   the GameController framework. Stick or D-pad left and right move, down
