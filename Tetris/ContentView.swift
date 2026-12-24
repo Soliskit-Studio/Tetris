@@ -18,8 +18,6 @@ private let largePreviewSize: CGFloat = 60
 private let smallPreviewSize: CGFloat = 44
 private let upcomingTetrominoCount: Int = 3
 private let dimmedPreviewOpacity: Double = 0.6
-private let boardAspectRatio: CGFloat = 0.5
-private let boardColumnCount: Int = 10
 private let boardPadding: CGFloat = 8
 private let boardCornerRadius: CGFloat = 20
 private let tapWobblePoints: CGFloat = 10
@@ -153,9 +151,9 @@ internal struct ContentView: View {
 
   private var boardView: some View {
     GameBoardView(gameManager: gameManager, horizontalDragOffset: horizontalDragOffset)
-      .aspectRatio(boardAspectRatio, contentMode: .fit)
+      .aspectRatio(CGFloat(gameManager.columns) / CGFloat(gameManager.rows), contentMode: .fit)
       .onGeometryChange(for: CGFloat.self) { proxy in
-        proxy.size.width / CGFloat(boardColumnCount)
+        proxy.size.width / CGFloat(gameManager.columns)
       } action: { newValue in
         cellWidth = newValue
         // A resize moves the board under the finger, so a held press is canceled.
@@ -277,7 +275,7 @@ internal struct ContentView: View {
     let leftPixelMargin: CGFloat =
       CGFloat(tetromino.position.column + leftmostCol) * cellWidth
     let rightPixelMargin: CGFloat =
-      (CGFloat(boardColumnCount - 1 - (tetromino.position.column + rightmostCol))) * cellWidth
+      (CGFloat(gameManager.columns - 1 - (tetromino.position.column + rightmostCol))) * cellWidth
     horizontalDragOffset = max(-leftPixelMargin, min(rightPixelMargin, clamped))
 
     let newRowOffset: Int = max(0, Int(gesture.translation.height / cellWidth))
