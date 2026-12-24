@@ -12,10 +12,14 @@ import Foundation
 /// touch rules: a press held within the tap wobble for the long-press
 /// duration drops the piece it started on; moving past the wobble, a second
 /// finger, a resize or a pause spoils the press, and the lift after a drop
-/// is not a tap.
+/// is not a tap. Once the falling piece changes, the rest of a drag does nothing.
 internal struct BoardTouchTracker: Sendable {
   /// The piece the touch started on. A touch only ever controls that piece.
   private var pieceID: UUID?
+
+  /// Where the touch started. The system can cancel a touch without reporting
+  /// its end, so a different start is what marks the next touch.
+  private var start: CGPoint?
 
   /// The press already fired its hard drop, so the lift is not a tap.
   internal private(set) var dropped: Bool = false
@@ -29,9 +33,15 @@ internal struct BoardTouchTracker: Sendable {
     pieceID != nil
   }
 
+  /// Whether a gesture with this start is a touch that isn't tracked yet.
+  internal func isNewTouch(from start: CGPoint) -> Bool {
+    !isTracking || self.start != start
+  }
+
   /// Starts tracking a touch on the given piece.
-  internal mutating func begin(pieceID: UUID) {
+  internal mutating func begin(pieceID: UUID, from start: CGPoint) {
     self.pieceID = pieceID
+    self.start = start
     dropped = false
     spoiled = false
   }
@@ -40,6 +50,12 @@ internal struct BoardTouchTracker: Sendable {
   /// being tracked, so the rest of the drag can still move the piece.
   internal mutating func spoil() {
     spoiled = true
+  }
+
+  /// Whether a drag can still move the falling piece: only the piece the touch
+  /// started on, not the one that follows a lock, a drop or a hold.
+  internal func controls(currentPieceID: UUID) -> Bool {
+    pieceID == currentPieceID
   }
 
   /// Whether the held press should hard drop now: unspoiled, not yet dropped
@@ -62,6 +78,7 @@ internal struct BoardTouchTracker: Sendable {
   /// Stops tracking the touch.
   internal mutating func end() {
     pieceID = nil
+    start = nil
     dropped = false
     spoiled = false
   }
