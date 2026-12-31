@@ -58,7 +58,7 @@ extension GameManager {
       moveTetromino(horizontalBy: 1)
 
     case .hold:
-      holdTetromino()
+      holdAndStartOver()
 
     case .rotate:
       rotateTetromino()
@@ -142,6 +142,15 @@ extension GameManager {
     if isValidTetrominoPosition(tetromino: currentTetromino, at: newPosition) {
       currentTetromino.position = newPosition
       resetLockDelay()
+    }
+  }
+
+  /// Holds the falling piece. A piece that swaps in has not been played yet.
+  private func holdAndStartOver() {
+    let couldHold: Bool = canHoldTetromino
+    holdTetromino()
+    if couldHold, !canHoldTetromino, state == .playing {
+      onPlayReset?()
     }
   }
 

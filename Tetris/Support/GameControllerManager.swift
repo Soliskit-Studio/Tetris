@@ -23,8 +23,6 @@ internal class GameControllerManager {
   private var movementDirection: Direction?
   private var previousInput: ControllerInput = .idle
   private let rumble: ControllerRumble
-  /// Whether a controller has been used since the last moment to feel.
-  private var isInUse: Bool = false
 
   #if os(macOS)
     private var lastPhysicalInput: ControllerInput = .idle
@@ -67,9 +65,17 @@ internal class GameControllerManager {
       blockedPhysicalInput = lastPhysicalInput
     #endif
     gameManager?.onMoment = nil
+    gameManager?.onPlayReset = nil
     gameManager = game
+    startOver()
     game.onMoment = { [weak self] moment in
-      self?.feel(moment)
+      guard let self else {
+        return
+      }
+      rumble.feel(moment, steering: previousInput.steers(threshold: stickThreshold))
+    }
+    game.onPlayReset = { [weak self] in
+      self?.startOver()
     }
   }
 
@@ -80,18 +86,13 @@ internal class GameControllerManager {
     }
     releaseHeldInput()
     game.onMoment = nil
+    game.onPlayReset = nil
     gameManager = nil
+    startOver()
   }
 
-  /// Rumbles only for a piece a controller played, so one lying on the desk stays still
-  /// while the player uses touch or a keyboard.
-  private func feel(_ moment: GameMoment) {
-    guard isInUse else {
-      return
-    }
-    // A direction still held plays the next piece too. A button still held has already acted.
-    isInUse = previousInput.newPresses(since: previousInput).isActive(threshold: stickThreshold)
-    rumble.play(moment)
+  private func startOver() {
+    rumble.startOver(steering: previousInput.steers(threshold: stickThreshold))
   }
 
   private func releaseHeldInput() {
@@ -188,16 +189,16 @@ internal class GameControllerManager {
   internal func processInput(_ polled: ControllerInput) {
     let input: ControllerInput = polled.newPresses(since: previousInput)
     previousInput = polled
-    if input.isActive(threshold: stickThreshold) {
-      isInUse = true
-      rumble.prepare()
-    }
     if input.menuPressed {
       if gameManager?.state == .playing {
         gameManager?.handleAction(.pause)
       } else if gameManager?.state == .paused {
         gameManager?.handleAction(.resume)
       }
+    }
+    // After Menu, so a press counts only if it lands in play
+    if gameManager?.state == .playing, input.playsPiece(threshold: stickThreshold) {
+      rumble.noteUse()
     }
     if input.bPressed {
       gameManager?.handleAction(.rotate)

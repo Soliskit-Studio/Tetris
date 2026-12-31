@@ -42,6 +42,22 @@ internal struct ControllerRumbleTests {
     xAxis: 1,
     yAxis: 0
   )
+  private static let menu: ControllerInput = ControllerInput(
+    menuPressed: true,
+    bPressed: false,
+    xPressed: false,
+    aPressed: false,
+    xAxis: 0,
+    yAxis: 0
+  )
+  private static let rotate: ControllerInput = ControllerInput(
+    menuPressed: false,
+    bPressed: true,
+    xPressed: false,
+    aPressed: false,
+    xAxis: 0,
+    yAxis: 0
+  )
   private static let atRest: ControllerInput = ControllerInput(
     menuPressed: false,
     bPressed: false,
@@ -167,5 +183,48 @@ internal struct ControllerRumbleTests {
     controller.detach(second)
     second.hardDrop()
     #expect(rumble.moments.isEmpty)
+  }
+
+  @Test
+  internal func pressesOutsidePlayDoNotCount() throws {
+    let (game, _): (GameManager, RumbleRecorder) = try Self.makeGame()
+    let rumble: RumbleRecorder = RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    controller.processInput(Self.menu)
+    controller.processInput(.idle)
+    controller.processInput(Self.rotate)
+    controller.processInput(.idle)
+    controller.processInput(Self.menu)
+    game.hardDrop()
+    #expect(rumble.moments.isEmpty)
+  }
+
+  @Test(arguments: [PlayerAction.pause, PlayerAction.hold, PlayerAction.newGame])
+  internal func aPieceThatStartsOverDoesNotRumble(action: PlayerAction) throws {
+    let (game, _): (GameManager, RumbleRecorder) = try Self.makeGame()
+    let rumble: RumbleRecorder = RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    controller.processInput(Self.rotate)
+    controller.processInput(.idle)
+    game.handleAction(action)
+    if game.state == .paused {
+      game.handleAction(.resume)
+    }
+    game.hardDrop()
+    #expect(rumble.moments.isEmpty)
+  }
+
+  @Test
+  internal func aPieceTheControllerRotatedRumbles() throws {
+    let (game, _): (GameManager, RumbleRecorder) = try Self.makeGame()
+    let rumble: RumbleRecorder = RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    controller.processInput(Self.rotate)
+    controller.processInput(.idle)
+    game.hardDrop()
+    #expect(rumble.moments == [.hardDrop])
   }
 }

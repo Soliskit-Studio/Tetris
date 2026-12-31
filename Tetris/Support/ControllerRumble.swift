@@ -28,6 +28,8 @@ private let clearFeels: [Feel] = [singleLineFeel, doubleLineFeel, tripleLineFeel
 internal class ControllerRumble {
   private weak var controller: GCController?
   private var engine: CHHapticEngine?
+  /// Whether a controller has played the falling piece.
+  private var isInUse: Bool = false
 
   private static func feel(of moment: GameMoment) -> Feel {
     switch moment {
@@ -45,8 +47,29 @@ internal class ControllerRumble {
     }
   }
 
+  /// The controller played the falling piece, so it should feel it land.
+  internal func noteUse() {
+    isInUse = true
+    prepare()
+  }
+
+  /// Forgets what the controller played. A held direction goes on to play the next piece.
+  internal func startOver(steering: Bool) {
+    isInUse = steering
+  }
+
+  /// Rumbles only for a piece the controller played, so one lying on the desk stays still
+  /// while the player uses touch or a keyboard.
+  internal func feel(_ moment: GameMoment, steering: Bool) {
+    guard isInUse else {
+      return
+    }
+    startOver(steering: steering)
+    play(moment)
+  }
+
   /// Readies the controller in use, so its first rumble isn't late.
-  internal func prepare() {
+  private func prepare() {
     let current: GCController? = GCController.current
     guard engine == nil || controller !== current else {
       return
