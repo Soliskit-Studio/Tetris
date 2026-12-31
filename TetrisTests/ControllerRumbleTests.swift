@@ -58,6 +58,22 @@ internal struct ControllerRumbleTests {
     xAxis: 0,
     yAxis: 0
   )
+  private static let hold: ControllerInput = ControllerInput(
+    menuPressed: false,
+    bPressed: false,
+    xPressed: true,
+    aPressed: false,
+    xAxis: 0,
+    yAxis: 0
+  )
+  private static let menuWhileRightHeld: ControllerInput = ControllerInput(
+    menuPressed: true,
+    bPressed: false,
+    xPressed: false,
+    aPressed: false,
+    xAxis: 1,
+    yAxis: 0
+  )
   private static let atRest: ControllerInput = ControllerInput(
     menuPressed: false,
     bPressed: false,
@@ -226,5 +242,43 @@ internal struct ControllerRumbleTests {
     controller.processInput(.idle)
     game.hardDrop()
     #expect(rumble.moments == [.hardDrop])
+  }
+
+  @Test
+  internal func aDirectionReleasedWhilePausedDoesNotRumble() throws {
+    let (game, _): (GameManager, RumbleRecorder) = try Self.makeGame()
+    let rumble: RumbleRecorder = RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    controller.processInput(Self.rightHeld)
+    controller.processInput(Self.menuWhileRightHeld)
+    controller.processInput(.idle)
+    game.handleAction(.resume)
+    game.hardDrop()
+    #expect(rumble.moments.isEmpty)
+  }
+
+  @Test
+  internal func aRefusedHoldDoesNotCount() throws {
+    let (game, _): (GameManager, RumbleRecorder) = try Self.makeGame()
+    let rumble: RumbleRecorder = RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    game.handleAction(.hold)
+    controller.processInput(Self.hold)
+    controller.processInput(.idle)
+    game.hardDrop()
+    #expect(rumble.moments.isEmpty)
+  }
+
+  @Test
+  internal func aControllerHoldThatEndsTheGameRumbles() throws {
+    let (game, _): (GameManager, RumbleRecorder) = try Self.makeGame()
+    let rumble: RumbleRecorder = RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    TestStore.fill(rows: [0, 1], of: game)
+    controller.processInput(Self.hold)
+    #expect(rumble.moments == [.gameOver])
   }
 }

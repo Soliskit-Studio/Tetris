@@ -58,9 +58,10 @@ internal struct ControllerInput: Sendable {
     }
   #endif
 
-  /// Whether this input moves, rotates, drops or holds a piece. Menu and up do not.
-  internal func playsPiece(threshold: Float) -> Bool {
-    bPressed || xPressed || aPressed || steers(threshold: threshold)
+  /// Whether this input moves, rotates, drops or holds a piece. Menu, up and a refused
+  /// Hold do not.
+  internal func playsPiece(threshold: Float, canHold: Bool) -> Bool {
+    bPressed || aPressed || (xPressed && canHold) || steers(threshold: threshold)
   }
 
   /// Whether a held direction is moving or soft dropping pieces.

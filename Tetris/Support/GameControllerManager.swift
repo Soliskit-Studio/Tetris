@@ -67,7 +67,7 @@ internal class GameControllerManager {
     gameManager?.onMoment = nil
     gameManager?.onPlayReset = nil
     gameManager = game
-    startOver()
+    rumble.startOver()
     game.onMoment = { [weak self] moment in
       guard let self else {
         return
@@ -75,7 +75,7 @@ internal class GameControllerManager {
       rumble.feel(moment, steering: previousInput.steers(threshold: stickThreshold))
     }
     game.onPlayReset = { [weak self] in
-      self?.startOver()
+      self?.rumble.startOver()
     }
   }
 
@@ -88,11 +88,7 @@ internal class GameControllerManager {
     game.onMoment = nil
     game.onPlayReset = nil
     gameManager = nil
-    startOver()
-  }
-
-  private func startOver() {
-    rumble.startOver(steering: previousInput.steers(threshold: stickThreshold))
+    rumble.startOver()
   }
 
   private func releaseHeldInput() {
@@ -126,6 +122,7 @@ internal class GameControllerManager {
         #else
           processInput(.idle)
         #endif
+        rumble.startOver()
       }
     }
 
@@ -197,7 +194,9 @@ internal class GameControllerManager {
       }
     }
     // After Menu, so a press counts only if it lands in play
-    if gameManager?.state == .playing, input.playsPiece(threshold: stickThreshold) {
+    let canHold: Bool = gameManager?.canHoldTetromino ?? false
+    let playsPiece: Bool = input.playsPiece(threshold: stickThreshold, canHold: canHold)
+    if gameManager?.state == .playing, playsPiece {
       rumble.noteUse()
     }
     if input.bPressed {

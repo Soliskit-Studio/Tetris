@@ -68,4 +68,19 @@ internal struct ControllerDisconnectTests {
     try await Task.sleep(for: .milliseconds(releaseWaitMilliseconds))
     #expect(!game.hasFastGravityTick)
   }
+
+  @Test
+  internal func aDisconnectForgetsWhatTheControllerPlayed() async throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let rumble: ControllerRumbleTests.RumbleRecorder = ControllerRumbleTests.RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    try await Task.sleep(for: .milliseconds(listenerStartMilliseconds))
+    controller.processInput(Self.downHeld)
+    NotificationCenter.default.post(name: .GCControllerDidDisconnect, object: nil)
+    try await Task.sleep(for: .milliseconds(releaseWaitMilliseconds))
+    game.hardDrop()
+    #expect(rumble.moments.isEmpty)
+  }
 }

@@ -53,18 +53,18 @@ internal class ControllerRumble {
     prepare()
   }
 
-  /// Forgets what the controller played. A held direction goes on to play the next piece.
-  internal func startOver(steering: Bool) {
-    isInUse = steering
+  /// Forgets what the controller played.
+  internal func startOver() {
+    isInUse = false
   }
 
-  /// Rumbles only for a piece the controller played, so one lying on the desk stays still
-  /// while the player uses touch or a keyboard.
+  /// Rumbles only for a piece the controller played or is moving with a held direction, so
+  /// one lying on the desk stays still while the player uses touch or a keyboard.
   internal func feel(_ moment: GameMoment, steering: Bool) {
-    guard isInUse else {
+    guard isInUse || steering else {
       return
     }
-    startOver(steering: steering)
+    startOver()
     play(moment)
   }
 
