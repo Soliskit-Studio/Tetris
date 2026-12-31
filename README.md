@@ -29,6 +29,8 @@ Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
   the piece, up to 15 times
 - High score and the current game are saved on the device, so a paused
   game can continue later
+- Controllers rumble when a piece lands, when lines clear and when the
+  game ends
 
 ## Controls
 
@@ -40,7 +42,8 @@ Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
 - Game controller: any controller that offers Apple's standard
   extended-gamepad profile (dual sticks and the usual buttons), through
   the GameController framework. Stick or D-pad left and right move, down
-  soft drops, B rotates, X holds, A hard drops, and Menu pauses and resumes
+  soft drops, B rotates, X holds, A hard drops, and Menu pauses and resumes.
+  A controller that supports rumble is felt for each piece you play with it
 
 ## Project structure
 
@@ -54,8 +57,9 @@ Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
 
 The suite uses Swift Testing and covers the game engine, the piece
 model and rotation, the piece factory, the board touch tracker
-(`BoardTouchTrackerTests`) and the controller input mapping
-(`ControllerInputTests`). Run it in Xcode with Cmd-U.
+(`BoardTouchTrackerTests`), the controller input mapping
+(`ControllerInputTests`) and which moments rumble
+(`ControllerRumbleTests`). Run it in Xcode with Cmd-U.
 CI builds and runs the same suite on an iPhone simulator for every push
 to main and every pull request.
 

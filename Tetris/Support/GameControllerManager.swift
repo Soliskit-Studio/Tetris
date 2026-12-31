@@ -22,6 +22,9 @@ internal class GameControllerManager {
   internal private(set) weak var gameManager: GameManager?
   private var movementDirection: Direction?
   private var previousInput: ControllerInput = .idle
+  private let rumble: ControllerRumble
+  /// Whether a controller has been used since the last moment to feel.
+  private var isInUse: Bool = false
 
   #if os(macOS)
     private var lastPhysicalInput: ControllerInput = .idle
@@ -38,8 +41,13 @@ internal class GameControllerManager {
   /// ARR (Auto Repeat Rate) — interval between repeated moves.
   private let arrInterval: Duration = .milliseconds(arrIntervalMilliseconds)
 
-  internal init() {
+  internal init(rumble: ControllerRumble) {
+    self.rumble = rumble
     setupControllers()
+  }
+
+  internal convenience init() {
+    self.init(rumble: ControllerRumble())
   }
 
   /// A manager whose controllers drive `gameManager` from the start.
@@ -58,7 +66,11 @@ internal class GameControllerManager {
     #if os(macOS)
       blockedPhysicalInput = lastPhysicalInput
     #endif
+    gameManager?.onMoment = nil
     gameManager = game
+    game.onMoment = { [weak self] moment in
+      self?.feel(moment)
+    }
   }
 
   /// Stops sending controller input to `game`, if it is the one receiving it.
@@ -67,7 +79,19 @@ internal class GameControllerManager {
       return
     }
     releaseHeldInput()
+    game.onMoment = nil
     gameManager = nil
+  }
+
+  /// Rumbles only for a piece a controller played, so one lying on the desk stays still
+  /// while the player uses touch or a keyboard.
+  private func feel(_ moment: GameMoment) {
+    guard isInUse else {
+      return
+    }
+    // A direction still held plays the next piece too. A button still held has already acted.
+    isInUse = previousInput.newPresses(since: previousInput).isActive(threshold: stickThreshold)
+    rumble.play(moment)
   }
 
   private func releaseHeldInput() {
@@ -164,6 +188,10 @@ internal class GameControllerManager {
   internal func processInput(_ polled: ControllerInput) {
     let input: ControllerInput = polled.newPresses(since: previousInput)
     previousInput = polled
+    if input.isActive(threshold: stickThreshold) {
+      isInUse = true
+      rumble.prepare()
+    }
     if input.menuPressed {
       if gameManager?.state == .playing {
         gameManager?.handleAction(.pause)
