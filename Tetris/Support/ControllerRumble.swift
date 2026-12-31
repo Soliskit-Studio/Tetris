@@ -47,8 +47,12 @@ internal class ControllerRumble {
     }
   }
 
-  /// The controller played the falling piece, so it should feel it land.
-  internal func noteUse() {
+  /// The controller played the falling piece, so it should feel it land. Nothing is
+  /// played while the game is not.
+  internal func noteUse(in game: GameManager?) {
+    guard game?.state == .playing else {
+      return
+    }
     isInUse = true
     prepare()
   }
@@ -58,10 +62,10 @@ internal class ControllerRumble {
     isInUse = false
   }
 
-  /// Rumbles only for a piece the controller played or is moving with a held direction, so
-  /// one lying on the desk stays still while the player uses touch or a keyboard.
-  internal func feel(_ moment: GameMoment, steering: Bool) {
-    guard isInUse || steering else {
+  /// Rumbles only for a piece the controller played, so one lying on the desk stays still
+  /// while the player uses touch or a keyboard.
+  internal func feel(_ moment: GameMoment) {
+    guard isInUse else {
       return
     }
     startOver()

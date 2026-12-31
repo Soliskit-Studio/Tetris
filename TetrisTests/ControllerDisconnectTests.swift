@@ -77,10 +77,29 @@ internal struct ControllerDisconnectTests {
     let controller: GameControllerManager = GameControllerManager(rumble: rumble)
     controller.attach(game)
     try await Task.sleep(for: .milliseconds(listenerStartMilliseconds))
-    controller.processInput(Self.downHeld)
+    controller.processInput(Self.rightHeld)
+    controller.processInput(.idle)
     NotificationCenter.default.post(name: .GCControllerDidDisconnect, object: nil)
     try await Task.sleep(for: .milliseconds(releaseWaitMilliseconds))
     game.hardDrop()
     #expect(rumble.moments.isEmpty)
+  }
+
+  // Here, where tests run one at a time, so no other test's disconnect releases the stick
+  @Test
+  internal func aHeldDirectionPlaysTheNextPieceOnceItMovesIt() async throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let rumble: ControllerRumbleTests.RumbleRecorder = ControllerRumbleTests.RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    controller.attach(game)
+    controller.processInput(Self.rightHeld)
+    game.hardDrop()
+    game.hardDrop()
+    #expect(rumble.moments == [.hardDrop])
+    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
+    game.hardDrop()
+    #expect(rumble.moments == [.hardDrop, .hardDrop])
+    controller.processInput(.idle)
   }
 }

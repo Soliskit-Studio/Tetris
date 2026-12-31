@@ -69,10 +69,7 @@ internal class GameControllerManager {
     gameManager = game
     rumble.startOver()
     game.onMoment = { [weak self] moment in
-      guard let self else {
-        return
-      }
-      rumble.feel(moment, steering: previousInput.steers(threshold: stickThreshold))
+      self?.rumble.feel(moment)
     }
     game.onPlayReset = { [weak self] in
       self?.rumble.startOver()
@@ -193,20 +190,17 @@ internal class GameControllerManager {
         gameManager?.handleAction(.resume)
       }
     }
-    // After Menu, so a press counts only if it lands in play
-    let canHold: Bool = gameManager?.canHoldTetromino ?? false
-    let playsPiece: Bool = input.playsPiece(threshold: stickThreshold, canHold: canHold)
-    if gameManager?.state == .playing, playsPiece {
-      rumble.noteUse()
-    }
+    // Each play is noted as it is sent, since a Hold in the same poll starts play over
     if input.bPressed {
+      rumble.noteUse(in: gameManager)
       gameManager?.handleAction(.rotate)
     }
     if input.xPressed {
-      gameManager?.handleAction(.hold)
+      holdPiece()
     }
 
     if input.aPressed {
+      rumble.noteUse(in: gameManager)
       gameManager?.hardDrop()
     }
 
@@ -225,6 +219,24 @@ internal class GameControllerManager {
     }
   }
 
+  /// A refused Hold plays nothing, so it does not count.
+  private func holdPiece() {
+    if gameManager?.canHoldTetromino == true {
+      rumble.noteUse(in: gameManager)
+    }
+    gameManager?.handleAction(.hold)
+  }
+
+  private func move(_ action: PlayerAction) {
+    rumble.noteUse(in: gameManager)
+    gameManager?.handleAction(action)
+  }
+
+  private func softDropOnce() {
+    rumble.noteUse(in: gameManager)
+    gameManager?.softDrop()
+  }
+
   private func startMoving(_ direction: Direction) {
     guard movementDirection != direction else {
       return
@@ -232,7 +244,7 @@ internal class GameControllerManager {
     movementDirection = direction
     movementTask?.cancel()
     let action: PlayerAction = direction == .left ? .moveLeft : .moveRight
-    gameManager?.handleAction(action)
+    move(action)
     let repeatDelay: Duration = dasDelay
     let repeatInterval: Duration = arrInterval
     movementTask = Task { [weak self] in
@@ -248,10 +260,10 @@ internal class GameControllerManager {
         }
         switch movementDirection {
         case .left:
-          gameManager?.handleAction(.moveLeft)
+          move(.moveLeft)
 
         case .right:
-          gameManager?.handleAction(.moveRight)
+          move(.moveRight)
 
         case .none:
           break
@@ -280,7 +292,7 @@ internal class GameControllerManager {
         guard !Task.isCancelled else {
           return
         }
-        self?.gameManager?.softDrop()
+        self?.softDropOnce()
       }
     }
   }

@@ -66,6 +66,14 @@ internal struct ControllerRumbleTests {
     xAxis: 0,
     yAxis: 0
   )
+  private static let holdAndDrop: ControllerInput = ControllerInput(
+    menuPressed: false,
+    bPressed: false,
+    xPressed: true,
+    aPressed: true,
+    xAxis: 0,
+    yAxis: 0
+  )
   private static let menuWhileRightHeld: ControllerInput = ControllerInput(
     menuPressed: true,
     bPressed: false,
@@ -174,15 +182,13 @@ internal struct ControllerRumbleTests {
   }
 
   @Test
-  internal func aDirectionStillHeldPlaysTheNextPieceToo() throws {
+  internal func aDropPressedWithAHoldRumbles() throws {
     let (game, _): (GameManager, RumbleRecorder) = try Self.makeGame()
     let rumble: RumbleRecorder = RumbleRecorder()
     let controller: GameControllerManager = GameControllerManager(rumble: rumble)
     controller.attach(game)
-    controller.processInput(Self.rightHeld)
-    game.hardDrop()
-    game.hardDrop()
-    #expect(rumble.moments == [.hardDrop, .hardDrop])
+    controller.processInput(Self.holdAndDrop)
+    #expect(rumble.moments == [.hardDrop])
   }
 
   @Test
