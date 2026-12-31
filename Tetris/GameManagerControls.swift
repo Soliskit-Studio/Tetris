@@ -105,9 +105,29 @@ extension GameManager {
     // Move current piece to the ghost landing position instantly
     let ghost: Tetromino = ghostTetromino
     currentTetromino.position = ghost.position
-    lockAndSpawnNext()
+    lockAndSpawnNext(feeling: .hardDrop)
     if state == .playing {
       startGameLoop(withSoftDrop: false)
+    }
+  }
+
+  /// Locks the current piece, clears full rows and spawns the next piece.
+  ///
+  /// After a line clear the game is saved once the next piece is in place, so a saved game
+  /// never holds a piece that is already part of the board. Clearing rows or ending the game
+  /// is felt in place of `landing`.
+  internal func lockAndSpawnNext(feeling landing: GameMoment) {
+    lockTetrominoInPlace()
+    let clearedRowCount: Int = fullRowIndices.count
+    clearFullRows()
+    generateNextTetromino()
+    if state == .gameOver {
+      onMoment?(.gameOver)
+    } else if clearedRowCount > 0 {
+      saveGameSession()
+      onMoment?(.clearedRows(clearedRowCount))
+    } else {
+      onMoment?(landing)
     }
   }
 
@@ -140,6 +160,7 @@ extension GameManager {
       if !isValidTetrominoPosition(tetromino: tetrominoToSwap, at: spawnPos) {
         state = .gameOver
         isSessionSaved = false
+        onMoment?(.gameOver)
         return
       }
       // Store current piece (reset to spawn state)
@@ -162,7 +183,11 @@ extension GameManager {
       generateNextTetromino()
       canHoldTetromino = false
     }
-    if state == .playing { startGameLoop(withSoftDrop: false) }
+    if state == .playing {
+      startGameLoop(withSoftDrop: false)
+    } else {
+      onMoment?(.gameOver)
+    }
   }
 
   private func rotateTetromino() {

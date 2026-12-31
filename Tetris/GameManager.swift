@@ -64,6 +64,8 @@ internal class GameManager {
   internal var canHoldTetromino: Bool = true
   internal var gameBoard: [[GameCell]]
   internal var state: GameState = .gameOver
+  /// Called with each moment the player can feel, the strongest one when several come together.
+  @ObservationIgnored internal var onMoment: ((GameMoment) -> Void)?
   internal var score: Int = 0
   internal var level: Int = 1
   internal var standardDropInterval: TimeInterval {
@@ -76,6 +78,12 @@ internal class GameManager {
   internal var quickDropInterval: TimeInterval {
     // Soft drop should be faster than standard but not instant
     max(minimumQuickDropInterval, standardDropInterval * quickDropIntervalFactor)
+  }
+
+  internal var fullRowIndices: [Int] {
+    gameBoard.indices.filter { row in
+      gameBoard[row].allSatisfy(\.isFilled)
+    }
   }
 
   private var isOnSurface: Bool {
@@ -180,7 +188,7 @@ internal class GameManager {
       guard !Task.isCancelled, state == .playing else {
         return
       }
-      lockAndSpawnNext()
+      lockAndSpawnNext(feeling: .lock)
       if state == .playing { startGameLoop(withSoftDrop: false) }
     }
   }
@@ -218,19 +226,6 @@ internal class GameManager {
     }
   }
 
-  /// Locks the current piece, clears full rows and spawns the next piece.
-  ///
-  /// After a line clear the game is saved once the next piece is in place, so a saved game
-  /// never holds a piece that is already part of the board.
-  internal func lockAndSpawnNext() {
-    lockTetrominoInPlace()
-    let didClearRows: Bool = clearFullRows()
-    generateNextTetromino()
-    if didClearRows, state == .playing {
-      saveGameSession()
-    }
-  }
-
   internal func lockTetrominoInPlace() {
     for (rowIndex, row) in currentTetromino.shape.enumerated() {
       for (columnIndex, block) in row.enumerated() {
@@ -255,9 +250,7 @@ internal class GameManager {
       tripleLineCount: tripleLineScore,
       tetrisLineCount: tetrisScore,
     ]
-    let completedLineIndices: [Int] = gameBoard.indices.filter { row in
-      gameBoard[row].allSatisfy(\.isFilled)
-    }
+    let completedLineIndices: [Int] = fullRowIndices
     guard !completedLineIndices.isEmpty else {
       return false
     }

@@ -58,6 +58,12 @@ internal struct ControllerInput: Sendable {
     }
   #endif
 
+  /// Whether any button is down or the stick or D-pad is pushed past `threshold`.
+  internal func isActive(threshold: Float) -> Bool {
+    menuPressed || bPressed || xPressed || aPressed
+      || abs(xAxis) > threshold || abs(yAxis) > threshold
+  }
+
   /// Returns a poll whose buttons are down only if they were up in `previous`.
   ///
   /// Each button action should run once per press, so a button that is still held from the
