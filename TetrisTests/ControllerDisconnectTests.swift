@@ -15,8 +15,6 @@ import Testing
 private let listenerStartMilliseconds: Int = 50
 /// Long enough for auto-repeat to have moved a held piece several columns.
 private let autoRepeatWaitMilliseconds: Int = 400
-/// Long enough for a held soft drop to have ticked at least once.
-private let softDropWaitMilliseconds: Int = 120
 /// Long enough for a released soft drop to have handed back to normal gravity.
 private let releaseWaitMilliseconds: Int = 150
 
@@ -57,7 +55,7 @@ internal struct ControllerDisconnectTests {
     #expect(game.currentTetromino.position.column == column)
   }
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func aDisconnectStopsHeldSoftDrop() async throws {
     let game: GameManager = try TestStore.makeManager()
     game.handleAction(.newGame)
@@ -68,8 +66,7 @@ internal struct ControllerDisconnectTests {
     controller.attach(game)
     try await Task.sleep(for: .milliseconds(listenerStartMilliseconds))
     controller.receiveControllerSnapshot(Self.downHeld)
-    try await Task.sleep(for: .milliseconds(softDropWaitMilliseconds))
-    #expect(game.hasFastGravityTick)
+    try await TestStore.wait { game.hasFastGravityTick }
     center.post(name: .GCControllerDidDisconnect, object: nil)
     try await Task.sleep(for: .milliseconds(releaseWaitMilliseconds))
     #expect(!game.hasFastGravityTick)
@@ -94,7 +91,7 @@ internal struct ControllerDisconnectTests {
     #expect(rumble.moments.isEmpty)
   }
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func aHeldDirectionPlaysTheNextPieceOnceItMovesIt() async throws {
     let game: GameManager = try TestStore.makeManager()
     game.handleAction(.newGame)
@@ -105,7 +102,8 @@ internal struct ControllerDisconnectTests {
     game.hardDrop()
     game.hardDrop()
     #expect(rumble.moments == [.hardDrop])
-    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
+    let column: Int = game.currentTetromino.position.column
+    try await TestStore.wait { game.currentTetromino.position.column > column }
     game.hardDrop()
     #expect(rumble.moments == [.hardDrop, .hardDrop])
     controller.receiveControllerSnapshot(.idle)

@@ -156,13 +156,12 @@ internal struct KeyboardInputTests {
 
   // MARK: - Held keys
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func aHeldMoveKeyRepeatsUntilItIsReleased() async throws {
     let (game, keyboard): (GameManager, KeyboardInput) = try Self.makeGame()
     let column: Int = game.currentTetromino.position.column
     keyboard.keyChanged(.keyA, isPressed: true)
-    try await Self.waitForAutoRepeat()
-    #expect(game.currentTetromino.position.column < column - 1)
+    try await TestStore.wait { game.currentTetromino.position.column < column - 1 }
     keyboard.keyChanged(.keyA, isPressed: false)
     keyboard.keyChanged(.keyD, isPressed: true)
     keyboard.keyChanged(.keyD, isPressed: false)

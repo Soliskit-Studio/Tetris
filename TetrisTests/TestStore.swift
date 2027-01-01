@@ -10,6 +10,8 @@ import Testing
 
 @testable import Tetris
 
+private let pollMilliseconds: Int = 10
+
 /// Builds game managers that save to their own store, never the real one.
 @MainActor
 internal enum TestStore {
@@ -20,6 +22,14 @@ internal enum TestStore {
   internal static func makeStore() throws -> UserDefaults {
     let suiteName: String = "TetrisTests-\(UUID().uuidString)"
     return try #require(UserDefaults(suiteName: suiteName))
+  }
+
+  /// Waits for something a held control does in its own time. A set wait can end too soon on
+  /// a busy machine, so give the test a time limit instead.
+  internal static func wait(until hasHappened: () -> Bool) async throws {
+    while !hasHappened() {
+      try await Task.sleep(for: .milliseconds(pollMilliseconds))
+    }
   }
 
   /// Soft drops the current piece until it rests on something and the lock delay starts.

@@ -166,7 +166,7 @@ internal struct ControllerManagerTests {
     #expect(rumble.sources == [first, second])
   }
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func aHeldAxisSurvivesAnotherControllersIdlePressAndDisconnect() async throws {
     let game: GameManager = try TestStore.makeManager()
     game.handleAction(.newGame)
@@ -178,11 +178,10 @@ internal struct ControllerManagerTests {
     controller.receiveControllerSnapshot(Self.rotatePressed, from: second)
     controller.controllerDisconnected(second)
     let column: Int = game.currentTetromino.position.column
-    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
-    #expect(game.currentTetromino.position.column > column)
+    try await TestStore.wait { game.currentTetromino.position.column > column }
   }
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func twoControllersCanHoldDifferentAxesWithoutStoppingEachOther() async throws {
     let game: GameManager = try TestStore.makeManager()
     game.handleAction(.newGame)
@@ -192,9 +191,9 @@ internal struct ControllerManagerTests {
     controller.receiveControllerSnapshot(Self.rightHeld, from: first)
     controller.receiveControllerSnapshot(Self.downHeld, from: second)
     let position: Position = game.currentTetromino.position
-    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
-    #expect(game.currentTetromino.position.column > position.column)
-    #expect(game.hasFastGravityTick)
+    try await TestStore.wait {
+      game.currentTetromino.position.column > position.column && game.hasFastGravityTick
+    }
     controller.receiveControllerSnapshot(.idle, from: first)
     #expect(game.hasFastGravityTick)
     controller.controllerDisconnected(second)
