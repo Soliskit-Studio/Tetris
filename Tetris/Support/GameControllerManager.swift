@@ -18,11 +18,12 @@ internal class GameControllerManager {
 
   internal let keyboard: KeyboardInput = KeyboardInput()
   private let held: HeldInput = HeldInput()
-  private var previousInput: ControllerInput = .idle
   private let rumble: ControllerRumble
 
-  private var lastPhysicalInput: ControllerInput = .idle
-  private var blockedPhysicalInput: ControllerInput = .idle
+  private var lastPhysicalInputs: [ObjectIdentifier?: ControllerInput] = [:]
+  private var blockedPhysicalInputs: [ObjectIdentifier?: ControllerInput] = [:]
+  private var lastRoutedInputs: [ObjectIdentifier?: ControllerInput] = [:]
+  private var lastAxisSource: ObjectIdentifier?
 
   private var connectionTask: Task<Void, Never>?
   private var disconnectionTask: Task<Void, Never>?
@@ -45,6 +46,23 @@ internal class GameControllerManager {
     attach(gameManager)
   }
 
+  nonisolated private static func snapshot(of gamepad: GCExtendedGamepad) -> ControllerInput {
+    let xAxis: Float = ControllerInput.dominant(
+      gamepad.leftThumbstick.xAxis.value, gamepad.dpad.xAxis.value
+    )
+    let yAxis: Float = ControllerInput.dominant(
+      gamepad.leftThumbstick.yAxis.value, gamepad.dpad.yAxis.value
+    )
+    return ControllerInput(
+      menuPressed: gamepad.buttonMenu.isPressed,
+      bPressed: gamepad.buttonB.isPressed,
+      xPressed: gamepad.buttonX.isPressed,
+      aPressed: gamepad.buttonA.isPressed,
+      xAxis: xAxis,
+      yAxis: yAxis
+    )
+  }
+
   /// Sends controller and keyboard input to `game` from now on. Input held for
   /// the previous game is released first, so it never carries over.
   internal func attach(_ game: GameManager) {
@@ -52,7 +70,13 @@ internal class GameControllerManager {
       return
     }
     releaseHeldInput()
-    blockedPhysicalInput = lastPhysicalInput
+    // An app returning to the foreground may not have seen changes while suspended.
+    for controller in GCController.controllers() {
+      if let gamepad = controller.extendedGamepad {
+        lastPhysicalInputs[ObjectIdentifier(controller)] = Self.snapshot(of: gamepad)
+      }
+    }
+    blockedPhysicalInputs = lastPhysicalInputs
     gameManager?.onMoment = nil
     gameManager?.onPlayReset = nil
     held.game = game
@@ -80,7 +104,12 @@ internal class GameControllerManager {
   }
 
   private func releaseHeldInput() {
-    previousInput = .idle
+    lastRoutedInputs.removeAll()
+    lastAxisSource = nil
+    stopRepeating()
+  }
+
+  private func stopRepeating() {
     held.stopMoving()
     held.stopSoftDrop()
   }
@@ -103,12 +132,12 @@ internal class GameControllerManager {
     disconnectionTask = Task { [weak self] in
       // A controller that disconnects never sends a release, so let go of
       // whatever it was holding
-      for await _ in center.notifications(named: .GCControllerDidDisconnect) {
+      for await notification in center.notifications(named: .GCControllerDidDisconnect) {
         guard let self, !Task.isCancelled else {
           return
         }
-        receiveControllerSnapshot(.idle)
-        rumble.startOver()
+        let controller: GCController? = notification.object as? GCController
+        controllerDisconnected(controller.map { ObjectIdentifier($0) })
       }
     }
 
@@ -120,48 +149,54 @@ internal class GameControllerManager {
   private func configure(controller: GCController) {
     // Route delivered samples on the main queue without an extra task hop.
     controller.handlerQueue = .main
+    let source: ObjectIdentifier = ObjectIdentifier(controller)
     controller.extendedGamepad?.valueChangedHandler = { [weak self] gamepad, _ in
-      let menuPressed: Bool = gamepad.buttonMenu.isPressed
-      let bPressed: Bool = gamepad.buttonB.isPressed
-      let xPressed: Bool = gamepad.buttonX.isPressed
-      let aPressed: Bool = gamepad.buttonA.isPressed
-      let xAxis: Float = ControllerInput.dominant(
-        gamepad.leftThumbstick.xAxis.value,
-        gamepad.dpad.xAxis.value
-      )
-      let yAxis: Float = ControllerInput.dominant(
-        gamepad.leftThumbstick.yAxis.value,
-        gamepad.dpad.yAxis.value
-      )
-      let input: ControllerInput = ControllerInput(
-        menuPressed: menuPressed,
-        bPressed: bPressed,
-        xPressed: xPressed,
-        aPressed: aPressed,
-        xAxis: xAxis,
-        yAxis: yAxis
-      )
+      let input: ControllerInput = Self.snapshot(of: gamepad)
       MainActor.assumeIsolated {
-        self?.receiveControllerSnapshot(input)
+        self?.receiveControllerSnapshot(input, from: source)
       }
     }
   }
 
-  /// Records inactive input and only routes controls released after the last handoff.
+  private func controllerDisconnected(_ source: ObjectIdentifier?) {
+    if let source {
+      lastPhysicalInputs.removeValue(forKey: source)
+      blockedPhysicalInputs.removeValue(forKey: source)
+      lastRoutedInputs.removeValue(forKey: source)
+      if lastAxisSource == source {
+        lastAxisSource = nil
+        stopRepeating()
+      }
+    } else {
+      lastPhysicalInputs.removeAll()
+      blockedPhysicalInputs.removeAll()
+      releaseHeldInput()
+    }
+    rumble.startOver()
+  }
+
   internal func receiveControllerSnapshot(_ input: ControllerInput) {
-    lastPhysicalInput = input
+    receiveControllerSnapshot(input, from: nil)
+  }
+
+  /// Records inactive input and only routes controls released after the last handoff.
+  internal func receiveControllerSnapshot(
+    _ input: ControllerInput, from source: ObjectIdentifier?
+  ) {
+    lastPhysicalInputs[source] = input
     guard gameManager != nil else {
       return
     }
-    blockedPhysicalInput = blockedPhysicalInput.controlsStillHeld(
-      in: input, threshold: stickThreshold
-    )
-    processInput(input.removingHeld(blockedPhysicalInput, threshold: stickThreshold))
+    let blocked: ControllerInput = (blockedPhysicalInputs[source] ?? .idle)
+      .controlsStillHeld(in: input, threshold: stickThreshold)
+    blockedPhysicalInputs[source] = blocked
+    let routed: ControllerInput = input.removingHeld(blocked, threshold: stickThreshold)
+    let previous: ControllerInput = lastRoutedInputs.updateValue(routed, forKey: source) ?? .idle
+    lastAxisSource = source
+    processInput(routed.newPresses(since: previous))
   }
 
-  private func processInput(_ polled: ControllerInput) {
-    let input: ControllerInput = polled.newPresses(since: previousInput)
-    previousInput = polled
+  private func processInput(_ input: ControllerInput) {
     if input.menuPressed {
       if gameManager?.state == .playing {
         gameManager?.handleAction(.pause)

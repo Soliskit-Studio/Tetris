@@ -136,6 +136,24 @@ internal struct KeyboardInputTests {
     #expect(TestStore.filledCount(of: game) == 4)
   }
 
+  @Test(arguments: [GCKeyCode.rightArrow, .downArrow])
+  internal func focusingAControlLetsGoOfARepeatingKey(key: GCKeyCode) async throws {
+    let (game, keyboard): (GameManager, KeyboardInput) = try Self.makeGame()
+    keyboard.keyChanged(key, isPressed: true)
+    keyboard.allowsKey = { $0 != key }
+    let position: Position = game.currentTetromino.position
+    #expect(!game.hasFastGravityTick)
+    game.stopGameLoop()
+    try await Self.waitForAutoRepeat()
+    #expect(game.currentTetromino.position == position)
+    keyboard.allowsKey = nil
+    keyboard.keyChanged(key, isPressed: true)
+    #expect(game.currentTetromino.position == position)
+    keyboard.keyChanged(key, isPressed: false)
+    keyboard.keyChanged(key, isPressed: true)
+    #expect(game.currentTetromino.position != position)
+  }
+
   // MARK: - Held keys
 
   @Test

@@ -40,11 +40,14 @@ internal class KeyboardInput {
   /// The held move keys, oldest first. The newest one moves the piece.
   private var heldDirectionKeys: [GCKeyCode] = []
   private var heldSoftDropKeys: Set<GCKeyCode> = []
+  private var blockedPieceKeys: Set<GCKeyCode> = []
   private var connectionTask: Task<Void, Never>?
   private var disconnectionTask: Task<Void, Never>?
 
   /// Lets the Mac keep its focused controls and text fields on the standard key path.
-  internal var allowsKey: ((GCKeyCode) -> Bool)?
+  internal var allowsKey: ((GCKeyCode) -> Bool)? {
+    didSet { releaseUnavailableKeys() }
+  }
 
   internal var game: GameManager? {
     get { held.game }
@@ -119,11 +122,31 @@ internal class KeyboardInput {
     }
   }
 
+  /// Changing focus also releases any repeating keys the focused control now owns.
+  internal func releaseUnavailableKeys() {
+    guard let allowsKey else {
+      return
+    }
+    let unavailableDirections: [GCKeyCode] = heldDirectionKeys.filter { !allowsKey($0) }
+    let unavailableDrops: Set<GCKeyCode> = heldSoftDropKeys.filter { !allowsKey($0) }
+    blockedPieceKeys.formUnion(unavailableDirections)
+    blockedPieceKeys.formUnion(unavailableDrops)
+    heldDirectionKeys.removeAll { blockedPieceKeys.contains($0) }
+    heldSoftDropKeys.subtract(blockedPieceKeys)
+    followHeldKeys()
+  }
+
   private func press(_ key: GCKeyCode) {
     if Self.shortcutKeys.contains(key) {
       heldShortcutKeys.insert(key)
     }
-    guard heldShortcutKeys.isEmpty, let game, allowsKey?(key) != false else {
+    guard heldShortcutKeys.isEmpty, let game, !blockedPieceKeys.contains(key) else {
+      return
+    }
+    guard allowsKey?(key) != false else {
+      if Self.directions[key] != nil || Self.softDropKeys.contains(key) {
+        blockedPieceKeys.insert(key)
+      }
       return
     }
     if let action = Self.actions[key] {
@@ -146,6 +169,7 @@ internal class KeyboardInput {
 
   private func release(_ key: GCKeyCode) {
     heldShortcutKeys.remove(key)
+    blockedPieceKeys.remove(key)
     heldDirectionKeys.removeAll { $0 == key }
     heldSoftDropKeys.remove(key)
     followHeldKeys()
@@ -159,6 +183,7 @@ internal class KeyboardInput {
 
   private func releaseAllKeys() {
     heldShortcutKeys.removeAll()
+    blockedPieceKeys.removeAll()
     releasePieceKeys()
   }
 

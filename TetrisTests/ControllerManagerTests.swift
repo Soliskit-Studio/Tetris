@@ -105,6 +105,34 @@ internal struct ControllerManagerTests {
   }
 
   @Test
+  internal func anotherControllersSampleCannotReleaseAHeldButtonOrStick() throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    let first: ObjectIdentifier = ObjectIdentifier(game)
+    let second: ObjectIdentifier = ObjectIdentifier(controller)
+    let held: ControllerInput = ControllerInput(
+      menuPressed: false, bPressed: false, xPressed: false, aPressed: true, xAxis: 1, yAxis: 0
+    )
+    controller.detach(game)
+    controller.receiveControllerSnapshot(held, from: first)
+    controller.receiveControllerSnapshot(.idle, from: second)
+    controller.attach(game)
+    controller.receiveControllerSnapshot(held, from: first)
+    #expect(TestStore.filledCount(of: game) == 0)
+    let column: Int = game.currentTetromino.position.column
+    controller.receiveControllerSnapshot(.idle, from: second)
+    controller.receiveControllerSnapshot(Self.rightHeld, from: first)
+    #expect(game.currentTetromino.position.column == column)
+    // The second controller can play, even while the first still has a control blocked.
+    controller.receiveControllerSnapshot(held, from: second)
+    #expect(TestStore.filledCount(of: game) == 4)
+    controller.receiveControllerSnapshot(.idle, from: first)
+    controller.receiveControllerSnapshot(held, from: first)
+    #expect(TestStore.filledCount(of: game) == 8)
+  }
+
+  @Test
   internal func detachingAnotherGameKeepsTheAttachedOne() throws {
     let game: GameManager = try TestStore.makeManager()
     let spare: GameManager = try TestStore.makeManager()

@@ -41,6 +41,10 @@
       internal func setGame(_ nextGame: GameManager?, controlHasFocus: Bool) {
         self.controlHasFocus = controlHasFocus
         guard game !== nextGame else {
+          let controller: GameControllerManager = .shared
+          if let game, controller.gameManager === game {
+            controller.keyboard.releaseUnavailableKeys()
+          }
           return
         }
         detachGame()
