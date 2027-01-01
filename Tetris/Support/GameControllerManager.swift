@@ -32,7 +32,7 @@ internal class GameControllerManager {
 
   internal var gameManager: GameManager? { held.game }
 
-  internal init(rumble: ControllerRumble) {
+  internal init(rumble: ControllerRumble, notificationCenter: NotificationCenter) {
     self.rumble = rumble
     held.onMove = { [weak self] game in
       if let self, let owner = moveSources.last {
@@ -44,7 +44,11 @@ internal class GameControllerManager {
         rumble.noteUse(from: owner, in: game)
       }
     }
-    setupControllers()
+    setupControllers(in: notificationCenter)
+  }
+
+  internal convenience init(rumble: ControllerRumble) {
+    self.init(rumble: rumble, notificationCenter: .default)
   }
 
   internal convenience init() {
@@ -123,8 +127,7 @@ internal class GameControllerManager {
 
   // The listening tasks hold the manager weakly, so a manager that is no
   // longer used is freed and its deinit cancels them
-  private func setupControllers() {
-    let center: NotificationCenter = NotificationCenter.default
+  private func setupControllers(in center: NotificationCenter) {
     connectionTask = Task { [weak self] in
       for await notification in center.notifications(named: .GCControllerDidConnect) {
         guard let self, !Task.isCancelled else {
@@ -179,20 +182,13 @@ internal class GameControllerManager {
   }
 
   internal func controllerDisconnected(_ source: ObjectIdentifier?) {
-    if let source {
-      lastPhysicalInputs.removeValue(forKey: source)
-      blockedPhysicalInputs.removeValue(forKey: source)
-      lastRoutedInputs.removeValue(forKey: source)
-      moveSources.removeAll { $0 == source }
-      dropSources.removeAll { $0 == source }
-      rumble.disconnect(source)
-      followHeldAxes()
-    } else {
-      lastPhysicalInputs.removeAll()
-      blockedPhysicalInputs.removeAll()
-      releaseHeldInput()
-      rumble.startOver()
-    }
+    lastPhysicalInputs.removeValue(forKey: source)
+    blockedPhysicalInputs.removeValue(forKey: source)
+    lastRoutedInputs.removeValue(forKey: source)
+    moveSources.removeAll { $0 == source }
+    dropSources.removeAll { $0 == source }
+    rumble.disconnect(source)
+    followHeldAxes()
   }
 
   internal func receiveControllerSnapshot(_ input: ControllerInput) {

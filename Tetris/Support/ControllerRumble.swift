@@ -63,9 +63,11 @@ internal class ControllerRumble {
   }
 
   /// A departing controller can't feel anything, but the others still can.
-  internal func disconnect(_ source: ObjectIdentifier) {
+  internal func disconnect(_ source: ObjectIdentifier?) {
     participants.remove(source)
-    engines.removeValue(forKey: source)
+    if let source {
+      engines.removeValue(forKey: source)
+    }
   }
 
   /// Rumbles only the controllers that played this piece.
