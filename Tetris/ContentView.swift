@@ -24,6 +24,7 @@ internal struct ContentView: View {
   private var scenePhase: ScenePhase
 
   #if os(macOS)
+    @FocusState private var focusedButton: ButtonView.Control?
     @State private var gameManager: GameManager
   #else
     @State private var gameManager: GameManager = GameManager()
@@ -41,21 +42,27 @@ internal struct ContentView: View {
           scoreHeader
           previewRow
           BoardInteractionView(gameManager: gameManager)
-          ButtonView(gameManager: gameManager)
+          #if os(macOS)
+            ButtonView(gameManager: gameManager, focus: $focusedButton)
+          #else
+            ButtonView(gameManager: gameManager)
+          #endif
         }
         .padding()
       }
     }
     .background {
       #if os(macOS)
-        ControllerWindowFocus(game: gameManager)
+        ControllerWindowFocus(game: gameManager, controlHasFocus: focusedButton != nil)
           .allowsHitTesting(false)
           .accessibilityHidden(true)
       #endif
     }
     .onAppear {
       #if !os(macOS)
-        GameControllerManager.shared.attach(gameManager)
+        if scenePhase == .active {
+          GameControllerManager.shared.attach(gameManager)
+        }
       #endif
     }
     .onDisappear {

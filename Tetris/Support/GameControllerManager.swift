@@ -21,10 +21,8 @@ internal class GameControllerManager {
   private var previousInput: ControllerInput = .idle
   private let rumble: ControllerRumble
 
-  #if os(macOS)
-    private var lastPhysicalInput: ControllerInput = .idle
-    private var blockedPhysicalInput: ControllerInput = .idle
-  #endif
+  private var lastPhysicalInput: ControllerInput = .idle
+  private var blockedPhysicalInput: ControllerInput = .idle
 
   private var connectionTask: Task<Void, Never>?
   private var disconnectionTask: Task<Void, Never>?
@@ -54,9 +52,7 @@ internal class GameControllerManager {
       return
     }
     releaseHeldInput()
-    #if os(macOS)
-      blockedPhysicalInput = lastPhysicalInput
-    #endif
+    blockedPhysicalInput = lastPhysicalInput
     gameManager?.onMoment = nil
     gameManager?.onPlayReset = nil
     held.game = game
@@ -84,7 +80,9 @@ internal class GameControllerManager {
   }
 
   private func releaseHeldInput() {
-    processInput(.idle)
+    previousInput = .idle
+    held.stopMoving()
+    held.stopSoftDrop()
   }
 
   // The listening tasks hold the manager weakly, so a manager that is no
@@ -109,11 +107,7 @@ internal class GameControllerManager {
         guard let self, !Task.isCancelled else {
           return
         }
-        #if os(macOS)
-          receiveControllerSnapshot(.idle)
-        #else
-          processInput(.idle)
-        #endif
+        receiveControllerSnapshot(.idle)
         rumble.startOver()
       }
     }
@@ -124,10 +118,8 @@ internal class GameControllerManager {
   }
 
   private func configure(controller: GCController) {
-    #if os(macOS)
-      // Route delivered samples on the main queue without our own extra task hop.
-      controller.handlerQueue = .main
-    #endif
+    // Route delivered samples on the main queue without an extra task hop.
+    controller.handlerQueue = .main
     controller.extendedGamepad?.valueChangedHandler = { [weak self] gamepad, _ in
       let menuPressed: Bool = gamepad.buttonMenu.isPressed
       let bPressed: Bool = gamepad.buttonB.isPressed
@@ -149,33 +141,25 @@ internal class GameControllerManager {
         xAxis: xAxis,
         yAxis: yAxis
       )
-      #if os(macOS)
-        MainActor.assumeIsolated {
-          self?.receiveControllerSnapshot(input)
-        }
-      #else
-        Task { @MainActor [weak self] in
-          self?.processInput(input)
-        }
-      #endif
+      MainActor.assumeIsolated {
+        self?.receiveControllerSnapshot(input)
+      }
     }
   }
 
-  #if os(macOS)
-    /// Records inactive input and only routes controls released after the last handoff.
-    internal func receiveControllerSnapshot(_ input: ControllerInput) {
-      lastPhysicalInput = input
-      guard gameManager != nil else {
-        return
-      }
-      blockedPhysicalInput = blockedPhysicalInput.controlsStillHeld(
-        in: input, threshold: stickThreshold
-      )
-      processInput(input.removingHeld(blockedPhysicalInput, threshold: stickThreshold))
+  /// Records inactive input and only routes controls released after the last handoff.
+  internal func receiveControllerSnapshot(_ input: ControllerInput) {
+    lastPhysicalInput = input
+    guard gameManager != nil else {
+      return
     }
-  #endif
+    blockedPhysicalInput = blockedPhysicalInput.controlsStillHeld(
+      in: input, threshold: stickThreshold
+    )
+    processInput(input.removingHeld(blockedPhysicalInput, threshold: stickThreshold))
+  }
 
-  internal func processInput(_ polled: ControllerInput) {
+  private func processInput(_ polled: ControllerInput) {
     let input: ControllerInput = polled.newPresses(since: previousInput)
     previousInput = polled
     if input.menuPressed {

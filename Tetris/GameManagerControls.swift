@@ -31,6 +31,15 @@ extension GameManager {
   }
 
   // MARK: - Gameplay Controls
+  internal func stateDidChange(from oldState: GameState) {
+    if oldState == .playing, state != .playing {
+      onLeavingPlay?()
+    }
+    if state == .paused {
+      onPlayReset?()
+    }
+  }
+
   internal func handleAction(_ action: PlayerAction) {
     switch action {
     case .newGame:

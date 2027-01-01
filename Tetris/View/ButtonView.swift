@@ -10,29 +10,41 @@ import SwiftUI
 private let controlButtonIconSize: CGFloat = 50
 
 internal struct ButtonView: View {
+  internal enum Control: Hashable {
+    case continueGame
+    case newGame
+    case pause
+    case resume
+  }
+
   @AppStorage("isSessionSaved")
   private var isSessionSaved: Bool = false
   internal var gameManager: GameManager
+  internal var focus: FocusState<Control?>.Binding?
 
   internal var body: some View {
     HStack {
       if gameManager.state == .gameOver {
-        Button("New Game") {
-          gameManager.handleAction(.newGame)
-        }
-        .buttonStyle(GameControlButtonStyle())
-        if isSessionSaved {
-          Button("Continue") {
-            gameManager.handleAction(.continueGame)
+        trackFocus(.newGame) {
+          Button("New Game") {
+            gameManager.handleAction(.newGame)
           }
           .buttonStyle(GameControlButtonStyle())
+        }
+        if isSessionSaved {
+          trackFocus(.continueGame) {
+            Button("Continue") {
+              gameManager.handleAction(.continueGame)
+            }
+            .buttonStyle(GameControlButtonStyle())
+          }
         }
       } else {
         Spacer()
         if gameManager.state == .paused {
-          resumeButton
+          trackFocus(.resume) { resumeButton }
         } else if gameManager.state == .playing {
-          pauseButton
+          trackFocus(.pause) { pauseButton }
         }
       }
     }
@@ -68,6 +80,17 @@ internal struct ButtonView: View {
       }
     )
     .glassEffect(.regular, in: .circle)
+  }
+
+  @ViewBuilder
+  private func trackFocus<Content: View>(
+    _ control: Control, @ViewBuilder content: () -> Content
+  ) -> some View {
+    if let focus {
+      content().focused(focus, equals: control)
+    } else {
+      content()
+    }
   }
 }
 

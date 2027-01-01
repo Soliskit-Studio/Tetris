@@ -64,12 +64,10 @@ internal class GameManager {
   internal var canHoldTetromino: Bool = true
   internal var gameBoard: [[GameCell]]
   internal var state: GameState = .gameOver {
-    didSet {
-      if state == .paused {
-        onPlayReset?()
-      }
-    }
+    didSet { stateDidChange(from: oldValue) }
   }
+  /// Releases held keyboard input before the next game can begin or resume.
+  @ObservationIgnored internal var onLeavingPlay: (() -> Void)?
   /// Called when a pause, a new or loaded game or a Hold starts play over.
   @ObservationIgnored internal var onPlayReset: (() -> Void)?
   /// Called with each moment the player can feel, the strongest one when several come together.

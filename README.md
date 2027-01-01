@@ -38,7 +38,8 @@ Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
 - Keyboard: A and D or Left and Right move, W or Up rotates, S or Down
   soft drops, Space hard drops, H holds, and P or Esc pauses and resumes.
   Once the game is over, Return starts a new one and C continues a saved one.
-  Hold a move or soft drop key to repeat it
+  Hold a move or soft drop key to repeat it. On Mac, Tab and Shift-Tab
+  still move focus, and focused buttons keep their usual keys
 - Game controller: any controller that offers Apple's standard
   extended-gamepad profile (dual sticks and the usual buttons), through
   the GameController framework. Stick or D-pad left and right move, down

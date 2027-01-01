@@ -7,6 +7,8 @@
 
 #if os(macOS)
   import AppKit
+  import Carbon
+  import GameController
   import SwiftUI
   import Testing
 
@@ -38,6 +40,14 @@
     private static let secondOrigin: CGPoint = CGPoint(x: 400, y: 140)
     private static let unfocusedOrigin: CGPoint = CGPoint(x: 230, y: 360)
     private static let windowSize: CGSize = CGSize(width: 240, height: 180)
+
+    @Test
+    internal func onlyMappedPhysicalKeysCanBeTaken() {
+      #expect(ControllerWindowFocus.gameKey(for: Int(kVK_Tab)) == nil)
+      #expect(ControllerWindowFocus.gameKey(for: Int(kVK_ANSI_Z)) == nil)
+      #expect(ControllerWindowFocus.gameKey(for: Int(kVK_LeftArrow)) == .leftArrow)
+      #expect(ControllerWindowFocus.gameKey(for: Int(kVK_Return)) == .returnOrEnter)
+    }
 
     @Test
     internal func controllerFollowsTwoVisibleKeyWindowsAndStopsOnClose() async throws {

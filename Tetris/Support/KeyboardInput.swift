@@ -43,22 +43,37 @@ internal class KeyboardInput {
   private var connectionTask: Task<Void, Never>?
   private var disconnectionTask: Task<Void, Never>?
 
+  /// Lets the Mac keep its focused controls and text fields on the standard key path.
+  internal var allowsKey: ((GCKeyCode) -> Bool)?
+
   internal var game: GameManager? {
     get { held.game }
     set {
       releaseAllKeys()
+      allowsKey = nil
+      held.game?.onLeavingPlay = nil
       held.game = newValue
+      newValue?.onLeavingPlay = { [weak self] in self?.releasePieceKeys() }
     }
   }
 
   internal init() {
-    held.onPlay = { [weak self] game in
-      // A key held into a pause or Game Over does nothing until it is pressed again
-      if game.state != .playing {
-        self?.releasePieceKeys()
-      }
-    }
     setupKeyboard()
+  }
+
+  /// Whether the game handles this key in its current state.
+  internal static func plays(_ key: GCKeyCode, in game: GameManager) -> Bool {
+    switch game.state {
+    case .playing:
+      directions[key] != nil || softDropKeys.contains(key)
+        || (actions[key] != nil && actions[key] != .newGame && actions[key] != .continueGame)
+
+    case .paused:
+      actions[key] == .pause
+
+    case .gameOver:
+      actions[key] == .newGame || (actions[key] == .continueGame && game.isSessionSaved)
+    }
   }
 
   // The listening tasks hold the keyboard input weakly, so it is freed once unused
@@ -108,7 +123,7 @@ internal class KeyboardInput {
     if Self.shortcutKeys.contains(key) {
       heldShortcutKeys.insert(key)
     }
-    guard heldShortcutKeys.isEmpty, let game else {
+    guard heldShortcutKeys.isEmpty, let game, allowsKey?(key) != false else {
       return
     }
     if let action = Self.actions[key] {

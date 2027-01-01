@@ -124,6 +124,18 @@ internal struct KeyboardInputTests {
     #expect(game.heldTetromino != nil)
   }
 
+  @Test
+  internal func aFocusedControlCanKeepItsKeys() throws {
+    let (game, keyboard): (GameManager, KeyboardInput) = try Self.makeGame()
+    keyboard.allowsKey = { $0 != .spacebar }
+    keyboard.keyChanged(.spacebar, isPressed: true)
+    keyboard.keyChanged(.spacebar, isPressed: false)
+    #expect(TestStore.filledCount(of: game) == 0)
+    keyboard.allowsKey = nil
+    keyboard.keyChanged(.spacebar, isPressed: true)
+    #expect(TestStore.filledCount(of: game) == 4)
+  }
+
   // MARK: - Held keys
 
   @Test
@@ -167,8 +179,21 @@ internal struct KeyboardInputTests {
     keyboard.keyChanged(key, isPressed: true)
     game.handleAction(.pause)
     let position: Position = game.currentTetromino.position
-    try await Self.waitForAutoRepeat()
     game.handleAction(.resume)
+    try await Self.waitForAutoRepeat()
+    #expect(game.currentTetromino.position == position)
+    keyboard.keyChanged(key, isPressed: false)
+    keyboard.keyChanged(key, isPressed: true)
+    #expect(game.currentTetromino.position != position)
+  }
+
+  @Test(arguments: [GCKeyCode.keyD, .keyS])
+  internal func aKeyHeldThroughGameOverDoesNotPlayTheNewGame(key: GCKeyCode) async throws {
+    let (game, keyboard): (GameManager, KeyboardInput) = try Self.makeGame()
+    keyboard.keyChanged(key, isPressed: true)
+    game.state = .gameOver
+    keyboard.keyChanged(.returnOrEnter, isPressed: true)
+    let position: Position = game.currentTetromino.position
     try await Self.waitForAutoRepeat()
     #expect(game.currentTetromino.position == position)
     keyboard.keyChanged(key, isPressed: false)
