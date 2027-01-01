@@ -9,10 +9,11 @@
   import AppKit
   import SwiftUI
 
-  /// Routes controller input to this game only while its Mac window is key.
+  /// Routes controller and keyboard input to this game only while its Mac window is key.
   internal struct ControllerWindowFocus: NSViewRepresentable {
     internal final class ObserverView: NSView {
       private weak var game: GameManager?
+      private var keyMonitor: Any?
 
       override internal init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -27,7 +28,9 @@
       override internal func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         detachGame()
+        stopTakingKeys()
         if window != nil {
+          takeKeys()
           refreshAfterViewUpdate()
         }
       }
@@ -67,6 +70,36 @@
             object: NSApplication.shared
           )
         }
+      }
+
+      /// The Mac beeps at a key that nothing in the window takes. The game reads the keyboard
+      /// itself, so its window takes the keys, except shortcuts and Tab.
+      private func takeKeys() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+          let key: String? = event.charactersIgnoringModifiers
+          let modifiers: NSEvent.ModifierFlags = event.modifierFlags
+          let windowNumber: Int = event.windowNumber
+          let isTaken: Bool = MainActor.assumeIsolated {
+            self?.takes(key, with: modifiers, in: windowNumber) ?? false
+          }
+          return isTaken ? nil : event
+        }
+      }
+
+      /// Outside play, Space still presses the selected button.
+      private func takes(
+        _ key: String?, with modifiers: NSEvent.ModifierFlags, in windowNumber: Int
+      ) -> Bool {
+        windowNumber == window?.windowNumber
+          && modifiers.isDisjoint(with: [.command, .control, .option])
+          && key != "\t" && (key != " " || game?.state == .playing)
+      }
+
+      private func stopTakingKeys() {
+        if let keyMonitor {
+          NSEvent.removeMonitor(keyMonitor)
+        }
+        keyMonitor = nil
       }
 
       private func refreshAfterViewUpdate() {

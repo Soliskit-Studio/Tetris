@@ -68,6 +68,22 @@ extension GameManager {
     }
   }
 
+  /// Does what a key or button stands for. Pause also resumes a paused game. New Game and
+  /// Continue only work once the game is over, so a stray press can't end one.
+  internal func handlePress(of action: PlayerAction) {
+    switch (action, state) {
+    case (.pause, .paused):
+      handleAction(.resume)
+
+    case (.continueGame, .paused), (.continueGame, .playing),
+      (.newGame, .paused), (.newGame, .playing), (.pause, .gameOver):
+      break
+
+    default:
+      handleAction(action)
+    }
+  }
+
   /// Pauses and saves a game in progress, as when the app leaves the screen.
   internal func pauseForBackground() {
     guard state == .playing else {

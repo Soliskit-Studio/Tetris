@@ -2,10 +2,8 @@
 
 Tetris for iPhone, iPad and Mac, built with SwiftUI.
 
-Play with touch, a game controller, or on iPhone and iPad a keyboard. The
-keyboard handler is built only where UIKit is available, so the Mac build has
-no keyboard controls. Clear lines, hold a piece for later, and keep your best
-score on the device.
+Play with touch, a game controller or a keyboard. Clear lines, hold a piece
+for later, and keep your best score on the device.
 
 ## Run the project
 
@@ -37,8 +35,10 @@ Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
 - Touch: drag on the board to move the piece, drag down to soft drop,
   hold still to hard drop, tap the board to rotate, tap the held piece to
   swap it; on-screen buttons for new game, continue and pause
-- Keyboard (iPhone and iPad): A and D move, W rotates, S hard drops,
-  H holds. The Mac build has no keyboard controls.
+- Keyboard: A and D or Left and Right move, W or Up rotates, S or Down
+  soft drops, Space hard drops, H holds, and P or Esc pauses and resumes.
+  Once the game is over, Return starts a new one and C continues a saved one.
+  Hold a move or soft drop key to repeat it
 - Game controller: any controller that offers Apple's standard
   extended-gamepad profile (dual sticks and the usual buttons), through
   the GameController framework. Stick or D-pad left and right move, down
@@ -58,8 +58,8 @@ Use Xcode 27.2, the version CI selects. The app targets iOS 26 and macOS 26.
 The suite uses Swift Testing and covers the game engine, the piece
 model and rotation, the piece factory, the board touch tracker
 (`BoardTouchTrackerTests`), the controller input mapping
-(`ControllerInputTests`) and which moments rumble
-(`ControllerRumbleTests`). Run it in Xcode with Cmd-U.
+(`ControllerInputTests`), the keyboard (`KeyboardInputTests`) and which
+moments rumble (`ControllerRumbleTests`). Run it in Xcode with Cmd-U.
 CI builds and runs the same suite on an iPhone simulator for every push
 to main and every pull request.
 

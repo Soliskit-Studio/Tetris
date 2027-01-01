@@ -8,19 +8,16 @@
 @preconcurrency import GameController
 
 private let stickThreshold: Float = 0.5
-private let dasDelayMilliseconds: Int = 167
-private let arrIntervalMilliseconds: Int = 33
-private let softDropIntervalMilliseconds: Int = 50
 
-/// Routes game controller input to one game. The app has one manager, so
-/// every controller keeps a single input handler however many games or
-/// windows exist; the game in the active window receives the input.
+/// Routes game controller and keyboard input to one game. The app has one manager,
+/// so every controller and the keyboard keep a single input handler however many
+/// games or windows exist; the game in the active window receives the input.
 @MainActor
 internal class GameControllerManager {
   internal static let shared: GameControllerManager = GameControllerManager()
 
-  internal private(set) weak var gameManager: GameManager?
-  private var movementDirection: Direction?
+  internal let keyboard: KeyboardInput = KeyboardInput()
+  private let held: HeldInput = HeldInput()
   private var previousInput: ControllerInput = .idle
   private let rumble: ControllerRumble
 
@@ -29,18 +26,14 @@ internal class GameControllerManager {
     private var blockedPhysicalInput: ControllerInput = .idle
   #endif
 
-  private var movementTask: Task<Void, Never>?
   private var connectionTask: Task<Void, Never>?
   private var disconnectionTask: Task<Void, Never>?
-  private var softDropTask: Task<Void, Never>?
 
-  /// DAS (Delayed Auto Shift) — initial delay before auto-repeat starts.
-  private let dasDelay: Duration = .milliseconds(dasDelayMilliseconds)
-  /// ARR (Auto Repeat Rate) — interval between repeated moves.
-  private let arrInterval: Duration = .milliseconds(arrIntervalMilliseconds)
+  internal var gameManager: GameManager? { held.game }
 
   internal init(rumble: ControllerRumble) {
     self.rumble = rumble
+    held.onPlay = { game in rumble.noteUse(in: game) }
     setupControllers()
   }
 
@@ -54,8 +47,8 @@ internal class GameControllerManager {
     attach(gameManager)
   }
 
-  /// Sends controller input to `game` from now on. Input held for the
-  /// previous game is released first, so it never carries over.
+  /// Sends controller and keyboard input to `game` from now on. Input held for
+  /// the previous game is released first, so it never carries over.
   internal func attach(_ game: GameManager) {
     guard gameManager !== game else {
       return
@@ -66,7 +59,8 @@ internal class GameControllerManager {
     #endif
     gameManager?.onMoment = nil
     gameManager?.onPlayReset = nil
-    gameManager = game
+    held.game = game
+    keyboard.game = game
     rumble.startOver()
     game.onMoment = { [weak self] moment in
       self?.rumble.feel(moment)
@@ -76,7 +70,7 @@ internal class GameControllerManager {
     }
   }
 
-  /// Stops sending controller input to `game`, if it is the one receiving it.
+  /// Stops sending input to `game`, if it is the one receiving it.
   internal func detach(_ game: GameManager) {
     guard gameManager === game else {
       return
@@ -84,7 +78,8 @@ internal class GameControllerManager {
     releaseHeldInput()
     game.onMoment = nil
     game.onPlayReset = nil
-    gameManager = nil
+    held.game = nil
+    keyboard.game = nil
     rumble.startOver()
   }
 
@@ -205,17 +200,17 @@ internal class GameControllerManager {
     }
 
     if input.yAxis < -stickThreshold {
-      startSoftDrop()
+      held.startSoftDrop()
     } else {
-      stopSoftDrop()
+      held.stopSoftDrop()
     }
 
     if input.xAxis < -stickThreshold {
-      startMoving(.left)
+      held.startMoving(.left)
     } else if input.xAxis > stickThreshold {
-      startMoving(.right)
+      held.startMoving(.right)
     } else {
-      stopMoving()
+      held.stopMoving()
     }
   }
 
@@ -227,89 +222,8 @@ internal class GameControllerManager {
     gameManager?.handleAction(.hold)
   }
 
-  private func move(_ action: PlayerAction) {
-    rumble.noteUse(in: gameManager)
-    gameManager?.handleAction(action)
-  }
-
-  private func softDropOnce() {
-    rumble.noteUse(in: gameManager)
-    gameManager?.softDrop()
-  }
-
-  private func startMoving(_ direction: Direction) {
-    guard movementDirection != direction else {
-      return
-    }
-    movementDirection = direction
-    movementTask?.cancel()
-    let action: PlayerAction = direction == .left ? .moveLeft : .moveRight
-    move(action)
-    let repeatDelay: Duration = dasDelay
-    let repeatInterval: Duration = arrInterval
-    movementTask = Task { [weak self] in
-      // DAS: initial delay before auto-repeat
-      try? await Task.sleep(for: repeatDelay)
-      guard !Task.isCancelled else {
-        return
-      }
-      // ARR: fast repeat
-      while !Task.isCancelled {
-        guard let self else {
-          return
-        }
-        switch movementDirection {
-        case .left:
-          move(.moveLeft)
-
-        case .right:
-          move(.moveRight)
-
-        case .none:
-          break
-        }
-        try? await Task.sleep(for: repeatInterval)
-        guard !Task.isCancelled else {
-          return
-        }
-      }
-    }
-  }
-
-  private func stopMoving() {
-    movementTask?.cancel()
-    movementTask = nil
-    movementDirection = nil
-  }
-
-  private func startSoftDrop() {
-    guard softDropTask == nil else {
-      return
-    }
-    softDropTask = Task { [weak self] in
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .milliseconds(softDropIntervalMilliseconds))
-        guard !Task.isCancelled else {
-          return
-        }
-        self?.softDropOnce()
-      }
-    }
-  }
-
-  private func stopSoftDrop() {
-    guard let softDropTask else {
-      return
-    }
-    softDropTask.cancel()
-    self.softDropTask = nil
-    gameManager?.endSoftDrop()
-  }
-
   deinit {
     connectionTask?.cancel()
     disconnectionTask?.cancel()
-    movementTask?.cancel()
-    softDropTask?.cancel()
   }
 }

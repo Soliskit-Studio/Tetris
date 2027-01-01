@@ -23,8 +23,8 @@
 		868A37C422E9BEC8F6F28FD4 /* GameManagerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E381480ACF68D0D2EEBE4F2C /* GameManagerSession.swift */; };
 		A2DF2A1EDE2C28C1C5F2BF85 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26BA9041974824AEC44F0E82 /* ControllerInput.swift */; };
 		A41F0C6E2D9B4758B3E6C103 /* ControllerRumble.swift in Sources */ = {isa = PBXBuildFile; fileRef = A41F0C6E2D9B4758B3E6C104 /* ControllerRumble.swift */; };
-		CDAD63092C1DFB6A00A260F1 /* KeyboardInputViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD62FD2C1DFB6A00A260F1 /* KeyboardInputViewController.swift */; };
-		CDAD630A2C1DFB6A00A260F1 /* KeyboardInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD63022C1DFB6A00A260F1 /* KeyboardInputView.swift */; };
+		CDAD63092C1DFB6A00A260F1 /* KeyboardInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD62FD2C1DFB6A00A260F1 /* KeyboardInput.swift */; };
+		CDAD630A2C1DFB6A00A260F1 /* HeldInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD63022C1DFB6A00A260F1 /* HeldInput.swift */; };
 		CDAD630B2C1DFB6A00A260F1 /* Tetromino.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD62F82C1DFB6A00A260F1 /* Tetromino.swift */; };
 		CDAD630C2C1DFB6A00A260F1 /* Direction.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD62F22C1DFB6A00A260F1 /* Direction.swift */; };
 		CDAD630D2C1DFB6A00A260F1 /* GameControllerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDAD62FC2C1DFB6A00A260F1 /* GameControllerManager.swift */; };
@@ -49,6 +49,8 @@
 		B7E2A4C19D3F5E6A7B8C9D01 /* ControllerManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E2A4C19D3F5E6A7B8C9D02 /* ControllerManagerTests.swift */; };
 		A41F0C6E2D9B4758B3E6C105 /* ControllerRumbleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A41F0C6E2D9B4758B3E6C106 /* ControllerRumbleTests.swift */; };
 		BC5A6B97FEBE224E167F6D25 /* GameManagerRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */; };
+		4E1B7A90C2D34F5A86E0B105 /* HeldInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1B7A90C2D34F5A86E0B106 /* HeldInputTests.swift */; };
+		4E1B7A90C2D34F5A86E0B101 /* KeyboardInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1B7A90C2D34F5A86E0B102 /* KeyboardInputTests.swift */; };
 		3A7CC01367E31EC54B74828B /* LockDelayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 718D1F095406D3CC4C77B31E /* LockDelayTests.swift */; };
 		7C3D9E1F2A4B6C8D0E5F1A3B /* SavedGameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E4C2B9D7F3E8061B2A4C7 /* SavedGameTests.swift */; };
 		12B8880D59672C3531E97B85 /* TestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 850D89D718A7E25B6ECCD3C6 /* TestStore.swift */; };
@@ -75,7 +77,7 @@
 		CDAD62FA2C1DFB6A00A260F1 /* Array.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Array.swift; sourceTree = "<group>"; };
 		CDAD62FB2C1DFB6A00A260F1 /* GameControlButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameControlButtonStyle.swift; sourceTree = "<group>"; };
 		CDAD62FC2C1DFB6A00A260F1 /* GameControllerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameControllerManager.swift; sourceTree = "<group>"; };
-		CDAD62FD2C1DFB6A00A260F1 /* KeyboardInputViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardInputViewController.swift; sourceTree = "<group>"; };
+		CDAD62FD2C1DFB6A00A260F1 /* KeyboardInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardInput.swift; sourceTree = "<group>"; };
 		CDAD62FE2C1DFB6A00A260F1 /* TetrominoFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TetrominoFactory.swift; sourceTree = "<group>"; };
 		CDAD63002C1DFB6A00A260F1 /* ButtonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonView.swift; sourceTree = "<group>"; };
 		CDAD63012C1DFB6A00A260F1 /* GameBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameBoardView.swift; sourceTree = "<group>"; };
@@ -85,7 +87,7 @@
 		E381480ACF68D0D2EEBE4F2C /* GameManagerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameManagerSession.swift"; sourceTree = "<group>"; };
 		26BA9041974824AEC44F0E82 /* ControllerInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ControllerInput.swift"; sourceTree = "<group>"; };
 		A41F0C6E2D9B4758B3E6C104 /* ControllerRumble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerRumble.swift; sourceTree = "<group>"; };
-		CDAD63022C1DFB6A00A260F1 /* KeyboardInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardInputView.swift; sourceTree = "<group>"; };
+		CDAD63022C1DFB6A00A260F1 /* HeldInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeldInput.swift; sourceTree = "<group>"; };
 		CDAD63032C1DFB6A00A260F1 /* TetrominoPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TetrominoPreview.swift; sourceTree = "<group>"; };
 		CDAD63162C1DFB7400A260F1 /* GameManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameManager.swift; sourceTree = "<group>"; };
 		CDA100012C20000000AA0001 /* TetrominoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TetrominoTests.swift; sourceTree = "<group>"; };
@@ -99,6 +101,8 @@
 		B7E2A4C19D3F5E6A7B8C9D02 /* ControllerManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerManagerTests.swift; sourceTree = "<group>"; };
 		A41F0C6E2D9B4758B3E6C106 /* ControllerRumbleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerRumbleTests.swift; sourceTree = "<group>"; };
 		471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameManagerRulesTests.swift; sourceTree = "<group>"; };
+		4E1B7A90C2D34F5A86E0B106 /* HeldInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeldInputTests.swift; sourceTree = "<group>"; };
+		4E1B7A90C2D34F5A86E0B102 /* KeyboardInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardInputTests.swift; sourceTree = "<group>"; };
 		718D1F095406D3CC4C77B31E /* LockDelayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockDelayTests.swift; sourceTree = "<group>"; };
 		5A1E4C2B9D7F3E8061B2A4C7 /* SavedGameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedGameTests.swift; sourceTree = "<group>"; };
 		850D89D718A7E25B6ECCD3C6 /* TestStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestStore.swift; sourceTree = "<group>"; };
@@ -192,7 +196,8 @@
 				D891675AE9E043B9AE4E8480 /* ControllerWindowFocus.swift */,
 				26BA9041974824AEC44F0E82 /* ControllerInput.swift */,
 				A41F0C6E2D9B4758B3E6C104 /* ControllerRumble.swift */,
-				CDAD62FD2C1DFB6A00A260F1 /* KeyboardInputViewController.swift */,
+				CDAD63022C1DFB6A00A260F1 /* HeldInput.swift */,
+				CDAD62FD2C1DFB6A00A260F1 /* KeyboardInput.swift */,
 				CDAD62FE2C1DFB6A00A260F1 /* TetrominoFactory.swift */,
 			);
 			path = Support;
@@ -206,7 +211,6 @@
 				CDAD63012C1DFB6A00A260F1 /* GameBoardView.swift */,
 				A22493BABD2241A6AE1A8DD4 /* BoardInteractionView.swift */,
 				600D38D74934D015E68DE10B /* GridLinesView.swift */,
-				CDAD63022C1DFB6A00A260F1 /* KeyboardInputView.swift */,
 				CDAD63032C1DFB6A00A260F1 /* TetrominoPreview.swift */,
 			);
 			path = View;
@@ -226,6 +230,8 @@
 				A41F0C6E2D9B4758B3E6C106 /* ControllerRumbleTests.swift */,
 				D598BC330133BE17BA712072 /* ControllerWindowFocusTests.swift */,
 				471C8E44C78AC3C051A9DC21 /* GameManagerRulesTests.swift */,
+				4E1B7A90C2D34F5A86E0B106 /* HeldInputTests.swift */,
+				4E1B7A90C2D34F5A86E0B102 /* KeyboardInputTests.swift */,
 				718D1F095406D3CC4C77B31E /* LockDelayTests.swift */,
 				5A1E4C2B9D7F3E8061B2A4C7 /* SavedGameTests.swift */,
 				850D89D718A7E25B6ECCD3C6 /* TestStore.swift */,
@@ -341,8 +347,8 @@
 				CDAD63082C1DFB6A00A260F1 /* GameBoardView.swift in Sources */,
 				EB38CCD76562443F8AA459DF /* BoardInteractionView.swift in Sources */,
 				05AAC65074D7EA6494D6D7CC /* GridLinesView.swift in Sources */,
-				CDAD63092C1DFB6A00A260F1 /* KeyboardInputViewController.swift in Sources */,
-				CDAD630A2C1DFB6A00A260F1 /* KeyboardInputView.swift in Sources */,
+				CDAD63092C1DFB6A00A260F1 /* KeyboardInput.swift in Sources */,
+				CDAD630A2C1DFB6A00A260F1 /* HeldInput.swift in Sources */,
 				CDAD630B2C1DFB6A00A260F1 /* Tetromino.swift in Sources */,
 				CDAD630C2C1DFB6A00A260F1 /* Direction.swift in Sources */,
 				CDAD63172C1DFB7400A260F1 /* GameManager.swift in Sources */,
@@ -380,6 +386,8 @@
 				A41F0C6E2D9B4758B3E6C105 /* ControllerRumbleTests.swift in Sources */,
 				1D028EFF42496C2E152AC02A /* ControllerWindowFocusTests.swift in Sources */,
 				BC5A6B97FEBE224E167F6D25 /* GameManagerRulesTests.swift in Sources */,
+				4E1B7A90C2D34F5A86E0B105 /* HeldInputTests.swift in Sources */,
+				4E1B7A90C2D34F5A86E0B101 /* KeyboardInputTests.swift in Sources */,
 				3A7CC01367E31EC54B74828B /* LockDelayTests.swift in Sources */,
 				7C3D9E1F2A4B6C8D0E5F1A3B /* SavedGameTests.swift in Sources */,
 				12B8880D59672C3531E97B85 /* TestStore.swift in Sources */,
