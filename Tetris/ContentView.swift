@@ -47,15 +47,7 @@ internal struct ContentView: View {
       }
     }
     .background {
-      #if canImport(UIKit)
-        KeyboardInputView(
-          moveLeft: { gameManager.handleAction(.moveLeft) },
-          moveRight: { gameManager.handleAction(.moveRight) },
-          rotate: { gameManager.handleAction(.rotate) },
-          drop: { gameManager.handleAction(.drop) },
-          hold: { gameManager.handleAction(.hold) }
-        )
-      #elseif os(macOS)
+      #if os(macOS)
         ControllerWindowFocus(game: gameManager)
           .allowsHitTesting(false)
           .accessibilityHidden(true)
@@ -73,6 +65,8 @@ internal struct ContentView: View {
       #if !os(macOS)
         if newPhase == .active {
           GameControllerManager.shared.attach(gameManager)
+        } else {
+          GameControllerManager.shared.detach(gameManager)
         }
       #endif
       if newPhase != .active {
