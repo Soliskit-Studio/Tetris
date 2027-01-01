@@ -26,10 +26,9 @@ private let clearFeels: [Feel] = [singleLineFeel, doubleLineFeel, tripleLineFeel
 /// Rumbles the game controller in use. A controller without rumble does nothing.
 @MainActor
 internal class ControllerRumble {
-  private weak var controller: GCController?
-  private var engine: CHHapticEngine?
-  /// Whether a controller has played the falling piece.
-  private var isInUse: Bool = false
+  private var engines: [ObjectIdentifier: CHHapticEngine] = [:]
+  /// The controllers that played the falling piece.
+  private var participants: Set<ObjectIdentifier?> = []
 
   private static func feel(of moment: GameMoment) -> Feel {
     switch moment {
@@ -47,47 +46,54 @@ internal class ControllerRumble {
     }
   }
 
-  /// The controller played the falling piece, so it should feel it land. Nothing is
-  /// played while the game is not.
-  internal func noteUse(in game: GameManager?) {
+  /// The controller played the falling piece, so it should feel it land.
+  internal func noteUse(from source: ObjectIdentifier?, in game: GameManager?) {
     guard game?.state == .playing else {
       return
     }
-    isInUse = true
-    prepare()
+    participants.insert(source)
+    if let source {
+      prepare(source)
+    }
   }
 
-  /// Forgets what the controller played.
+  /// Forgets what the controllers played.
   internal func startOver() {
-    isInUse = false
+    participants.removeAll()
   }
 
-  /// Rumbles only for a piece the controller played, so one lying on the desk stays still
-  /// while the player uses touch or a keyboard.
+  /// A departing controller can't feel anything, but the others still can.
+  internal func disconnect(_ source: ObjectIdentifier) {
+    participants.remove(source)
+    engines.removeValue(forKey: source)
+  }
+
+  /// Rumbles only the controllers that played this piece.
   internal func feel(_ moment: GameMoment) {
-    guard isInUse else {
-      return
-    }
+    let played: Set<ObjectIdentifier?> = participants
     startOver()
-    play(moment)
+    for source in played {
+      play(moment, on: source)
+    }
   }
 
-  /// Readies the controller in use, so its first rumble isn't late.
-  private func prepare() {
-    let current: GCController? = GCController.current
-    guard engine == nil || controller !== current else {
+  /// Readies the controller that played the piece, so its first rumble isn't late.
+  private func prepare(_ source: ObjectIdentifier) {
+    guard engines[source] == nil,
+      let controller = GCController.controllers().first(where: { ObjectIdentifier($0) == source }),
+      let engine = controller.haptics?.createEngine(withLocality: .default)
+    else {
       return
     }
-    controller = current
-    engine = current?.haptics?.createEngine(withLocality: .default)
-    engine?.playsHapticsOnly = true
-    engine?.isAutoShutdownEnabled = true
-    engine?.start(completionHandler: nil)
+    engines[source] = engine
+    engine.playsHapticsOnly = true
+    engine.isAutoShutdownEnabled = true
+    engine.start(completionHandler: nil)
   }
 
   /// Plays one rumble. A newer one plays over one that hasn't ended.
-  internal func play(_ moment: GameMoment) {
-    guard let engine else {
+  internal func play(_ moment: GameMoment, on source: ObjectIdentifier?) {
+    guard let source, let engine = engines[source] else {
       return
     }
     let feel: Feel = Self.feel(of: moment)
@@ -102,7 +108,7 @@ internal class ControllerRumble {
       try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
     } catch {
       // The game goes on without this rumble, and the next input readies a new engine
-      self.engine = nil
+      engines.removeValue(forKey: source)
     }
   }
 

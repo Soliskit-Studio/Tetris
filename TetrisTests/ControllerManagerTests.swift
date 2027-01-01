@@ -27,6 +27,16 @@ internal struct ControllerManagerTests {
     yAxis: 0
   )
 
+  private static let leftHeld: ControllerInput = ControllerInput(
+    menuPressed: false, bPressed: false, xPressed: false, aPressed: false, xAxis: -1, yAxis: 0
+  )
+  private static let rotatePressed: ControllerInput = ControllerInput(
+    menuPressed: false, bPressed: true, xPressed: false, aPressed: false, xAxis: 0, yAxis: 0
+  )
+  private static let downHeld: ControllerInput = ControllerInput(
+    menuPressed: false, bPressed: false, xPressed: false, aPressed: false, xAxis: 0, yAxis: -1
+  )
+
   @Test
   internal func anUnusedManagerIsFreed() async throws {
     weak var released: GameControllerManager?
@@ -130,6 +140,105 @@ internal struct ControllerManagerTests {
     controller.receiveControllerSnapshot(.idle, from: first)
     controller.receiveControllerSnapshot(held, from: first)
     #expect(TestStore.filledCount(of: game) == 8)
+  }
+
+  @Test
+  internal func disconnectOnlyForgetsTheDepartingControllersRumble() throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let rumble: ControllerRumbleTests.RumbleRecorder = ControllerRumbleTests.RumbleRecorder()
+    let controller: GameControllerManager = GameControllerManager(rumble: rumble)
+    let first: ObjectIdentifier = ObjectIdentifier(game)
+    let second: ObjectIdentifier = ObjectIdentifier(controller)
+    controller.attach(game)
+    controller.receiveControllerSnapshot(Self.rotatePressed, from: first)
+    controller.receiveControllerSnapshot(.idle, from: second)
+    controller.controllerDisconnected(second)
+    game.hardDrop()
+    #expect(rumble.sources == [first])
+    controller.receiveControllerSnapshot(Self.rotatePressed, from: second)
+    controller.receiveControllerSnapshot(.idle, from: first)
+    controller.receiveControllerSnapshot(Self.rotatePressed, from: first)
+    controller.controllerDisconnected(first)
+    game.hardDrop()
+    #expect(rumble.sources == [first, second])
+    game.hardDrop()
+    #expect(rumble.sources == [first, second])
+  }
+
+  @Test
+  internal func aHeldAxisSurvivesAnotherControllersIdlePressAndDisconnect() async throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    let first: ObjectIdentifier = ObjectIdentifier(game)
+    let second: ObjectIdentifier = ObjectIdentifier(controller)
+    controller.receiveControllerSnapshot(Self.rightHeld, from: first)
+    controller.receiveControllerSnapshot(.idle, from: second)
+    controller.receiveControllerSnapshot(Self.rotatePressed, from: second)
+    controller.controllerDisconnected(second)
+    let column: Int = game.currentTetromino.position.column
+    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
+    #expect(game.currentTetromino.position.column > column)
+  }
+
+  @Test
+  internal func twoControllersCanHoldDifferentAxesWithoutStoppingEachOther() async throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    let first: ObjectIdentifier = ObjectIdentifier(game)
+    let second: ObjectIdentifier = ObjectIdentifier(controller)
+    controller.receiveControllerSnapshot(Self.rightHeld, from: first)
+    controller.receiveControllerSnapshot(Self.downHeld, from: second)
+    let position: Position = game.currentTetromino.position
+    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
+    #expect(game.currentTetromino.position.column > position.column)
+    #expect(game.hasFastGravityTick)
+    controller.receiveControllerSnapshot(.idle, from: first)
+    #expect(game.hasFastGravityTick)
+    controller.controllerDisconnected(second)
+    #expect(!game.hasFastGravityTick)
+  }
+
+  @Test(arguments: [true, false])
+  internal func theMoveAxisFallsBackToItsPreviousOwner(disconnect: Bool) throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    let first: ObjectIdentifier = ObjectIdentifier(game)
+    let second: ObjectIdentifier = ObjectIdentifier(controller)
+    controller.receiveControllerSnapshot(Self.rightHeld, from: first)
+    controller.receiveControllerSnapshot(Self.leftHeld, from: second)
+    let column: Int = game.currentTetromino.position.column
+    // A new packet with the same stick held is not a new claim to the axis.
+    controller.receiveControllerSnapshot(Self.rightHeld, from: first)
+    #expect(game.currentTetromino.position.column == column)
+    if disconnect {
+      controller.controllerDisconnected(second)
+    } else {
+      controller.receiveControllerSnapshot(.idle, from: second)
+    }
+    #expect(game.currentTetromino.position.column == column + 1)
+  }
+
+  @Test
+  internal func registeringAHeldControllerDoesNotPlayOrOverwriteLiveInput() throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    let source: ObjectIdentifier = ObjectIdentifier(game)
+    let column: Int = game.currentTetromino.position.column
+    controller.registerController(Self.rightHeld, from: source)
+    controller.registerController(.idle, from: source)
+    controller.receiveControllerSnapshot(Self.rightHeld, from: source)
+    #expect(game.currentTetromino.position.column == column)
+    controller.receiveControllerSnapshot(.idle, from: source)
+    controller.receiveControllerSnapshot(Self.rightHeld, from: source)
+    #expect(game.currentTetromino.position.column == column + 1)
+    controller.registerController(Self.leftHeld, from: source)
+    controller.receiveControllerSnapshot(Self.leftHeld, from: source)
+    #expect(game.currentTetromino.position.column == column)
   }
 
   @Test

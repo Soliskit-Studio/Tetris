@@ -32,6 +32,16 @@ internal struct ControllerInput: Sendable {
     abs(first) >= abs(second) ? first : second
   }
 
+  internal func moveDirection(threshold: Float) -> Direction? {
+    if xAxis < -threshold {
+      return .left
+    }
+    if xAxis > threshold {
+      return .right
+    }
+    return nil
+  }
+
   /// Returns the controls that have stayed down since this masked sample.
   internal func controlsStillHeld(in next: Self, threshold: Float) -> Self {
     Self(

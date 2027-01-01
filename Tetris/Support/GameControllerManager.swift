@@ -23,7 +23,9 @@ internal class GameControllerManager {
   private var lastPhysicalInputs: [ObjectIdentifier?: ControllerInput] = [:]
   private var blockedPhysicalInputs: [ObjectIdentifier?: ControllerInput] = [:]
   private var lastRoutedInputs: [ObjectIdentifier?: ControllerInput] = [:]
-  private var lastAxisSource: ObjectIdentifier?
+  /// Each axis follows the most recently engaged controller still holding it.
+  private var moveSources: [ObjectIdentifier?] = []
+  private var dropSources: [ObjectIdentifier?] = []
 
   private var connectionTask: Task<Void, Never>?
   private var disconnectionTask: Task<Void, Never>?
@@ -32,7 +34,16 @@ internal class GameControllerManager {
 
   internal init(rumble: ControllerRumble) {
     self.rumble = rumble
-    held.onPlay = { game in rumble.noteUse(in: game) }
+    held.onMove = { [weak self] game in
+      if let self, let owner = moveSources.last {
+        rumble.noteUse(from: owner, in: game)
+      }
+    }
+    held.onSoftDrop = { [weak self] game in
+      if let self, let owner = dropSources.last {
+        rumble.noteUse(from: owner, in: game)
+      }
+    }
     setupControllers()
   }
 
@@ -105,13 +116,9 @@ internal class GameControllerManager {
 
   private func releaseHeldInput() {
     lastRoutedInputs.removeAll()
-    lastAxisSource = nil
-    stopRepeating()
-  }
-
-  private func stopRepeating() {
-    held.stopMoving()
-    held.stopSoftDrop()
+    moveSources.removeAll()
+    dropSources.removeAll()
+    followHeldAxes()
   }
 
   // The listening tasks hold the manager weakly, so a manager that is no
@@ -148,9 +155,13 @@ internal class GameControllerManager {
 
   private func configure(controller: GCController) {
     // Route delivered samples on the main queue without an extra task hop.
+    guard let gamepad = controller.extendedGamepad else {
+      return
+    }
     controller.handlerQueue = .main
     let source: ObjectIdentifier = ObjectIdentifier(controller)
-    controller.extendedGamepad?.valueChangedHandler = { [weak self] gamepad, _ in
+    registerController(Self.snapshot(of: gamepad), from: source)
+    gamepad.valueChangedHandler = { [weak self] gamepad, _ in
       let input: ControllerInput = Self.snapshot(of: gamepad)
       MainActor.assumeIsolated {
         self?.receiveControllerSnapshot(input, from: source)
@@ -158,21 +169,30 @@ internal class GameControllerManager {
     }
   }
 
-  private func controllerDisconnected(_ source: ObjectIdentifier?) {
+  /// Establish a baseline without playing anything or replacing a live controller's history.
+  internal func registerController(_ input: ControllerInput, from source: ObjectIdentifier) {
+    guard lastPhysicalInputs[source] == nil else {
+      return
+    }
+    lastPhysicalInputs[source] = input
+    blockedPhysicalInputs[source] = input
+  }
+
+  internal func controllerDisconnected(_ source: ObjectIdentifier?) {
     if let source {
       lastPhysicalInputs.removeValue(forKey: source)
       blockedPhysicalInputs.removeValue(forKey: source)
       lastRoutedInputs.removeValue(forKey: source)
-      if lastAxisSource == source {
-        lastAxisSource = nil
-        stopRepeating()
-      }
+      moveSources.removeAll { $0 == source }
+      dropSources.removeAll { $0 == source }
+      rumble.disconnect(source)
+      followHeldAxes()
     } else {
       lastPhysicalInputs.removeAll()
       blockedPhysicalInputs.removeAll()
       releaseHeldInput()
+      rumble.startOver()
     }
-    rumble.startOver()
   }
 
   internal func receiveControllerSnapshot(_ input: ControllerInput) {
@@ -192,11 +212,11 @@ internal class GameControllerManager {
     blockedPhysicalInputs[source] = blocked
     let routed: ControllerInput = input.removingHeld(blocked, threshold: stickThreshold)
     let previous: ControllerInput = lastRoutedInputs.updateValue(routed, forKey: source) ?? .idle
-    lastAxisSource = source
-    processInput(routed.newPresses(since: previous))
+    playButtons(routed.newPresses(since: previous), from: source)
+    updateHeldAxes(routed, since: previous, from: source)
   }
 
-  private func processInput(_ input: ControllerInput) {
+  private func playButtons(_ input: ControllerInput, from source: ObjectIdentifier?) {
     if input.menuPressed {
       if gameManager?.state == .playing {
         gameManager?.handleAction(.pause)
@@ -206,37 +226,59 @@ internal class GameControllerManager {
     }
     // Each play is noted as it is sent, since a Hold in the same poll starts play over
     if input.bPressed {
-      rumble.noteUse(in: gameManager)
+      rumble.noteUse(from: source, in: gameManager)
       gameManager?.handleAction(.rotate)
     }
     if input.xPressed {
-      holdPiece()
+      holdPiece(from: source)
     }
 
     if input.aPressed {
-      rumble.noteUse(in: gameManager)
+      rumble.noteUse(from: source, in: gameManager)
       gameManager?.hardDrop()
     }
+  }
 
-    if input.yAxis < -stickThreshold {
-      held.startSoftDrop()
-    } else {
-      held.stopSoftDrop()
+  private func updateHeldAxes(
+    _ input: ControllerInput, since previous: ControllerInput, from source: ObjectIdentifier?
+  ) {
+    let direction: Direction? = input.moveDirection(threshold: stickThreshold)
+    if direction != previous.moveDirection(threshold: stickThreshold) {
+      moveSources.removeAll { $0 == source }
+      if direction != nil {
+        moveSources.append(source)
+      }
     }
+    let isDropping: Bool = input.yAxis < -stickThreshold
+    if isDropping != (previous.yAxis < -stickThreshold) {
+      dropSources.removeAll { $0 == source }
+      if isDropping {
+        dropSources.append(source)
+      }
+    }
+    followHeldAxes()
+  }
 
-    if input.xAxis < -stickThreshold {
-      held.startMoving(.left)
-    } else if input.xAxis > stickThreshold {
-      held.startMoving(.right)
+  private func followHeldAxes() {
+    let direction: Direction? = moveSources.last.flatMap { owner in
+      lastRoutedInputs[owner]?.moveDirection(threshold: stickThreshold)
+    }
+    if let direction {
+      held.startMoving(direction)
     } else {
       held.stopMoving()
+    }
+    if dropSources.isEmpty {
+      held.stopSoftDrop()
+    } else {
+      held.startSoftDrop()
     }
   }
 
   /// A refused Hold plays nothing, so it does not count.
-  private func holdPiece() {
+  private func holdPiece(from source: ObjectIdentifier?) {
     if gameManager?.canHoldTetromino == true {
-      rumble.noteUse(in: gameManager)
+      rumble.noteUse(from: source, in: gameManager)
     }
     gameManager?.handleAction(.hold)
   }

@@ -17,8 +17,11 @@ internal struct ControllerRumbleTests {
   internal final class RumbleRecorder: ControllerRumble {
     internal private(set) var moments: [GameMoment] = []
 
-    override internal func play(_ moment: GameMoment) {
+    internal private(set) var sources: [ObjectIdentifier?] = []
+
+    override internal func play(_ moment: GameMoment, on source: ObjectIdentifier?) {
       moments.append(moment)
+      sources.append(source)
     }
 
     deinit {
@@ -98,7 +101,7 @@ internal struct ControllerRumbleTests {
     }
     let felt: RumbleRecorder = RumbleRecorder()
     game.handleAction(.newGame)
-    game.onMoment = felt.play
+    game.onMoment = { moment in felt.play(moment, on: nil) }
     return (game, felt)
   }
 

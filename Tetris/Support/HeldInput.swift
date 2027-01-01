@@ -17,8 +17,9 @@ internal class HeldInput {
   internal typealias Sleep = @MainActor @Sendable (Duration) async throws -> Void
 
   internal weak var game: GameManager?
-  /// Called before each move and soft drop.
-  internal var onPlay: ((GameManager) -> Void)?
+  /// Called before the corresponding repeat, including the first sideways move.
+  internal var onMove: ((GameManager) -> Void)?
+  internal var onSoftDrop: ((GameManager) -> Void)?
 
   private var movementDirection: Direction?
   private var movementTask: Task<Void, Never>?
@@ -40,15 +41,19 @@ internal class HeldInput {
   }
 
   private func move(_ direction: Direction) {
-    play { $0.handleAction(direction == .left ? .moveLeft : .moveRight) }
-  }
-
-  private func play(_ step: (GameManager) -> Void) {
     guard let game else {
       return
     }
-    onPlay?(game)
-    step(game)
+    onMove?(game)
+    game.handleAction(direction == .left ? .moveLeft : .moveRight)
+  }
+
+  private func drop() {
+    guard let game else {
+      return
+    }
+    onSoftDrop?(game)
+    game.softDrop()
   }
 
   /// Moves at once, then keeps moving until it is stopped or changes direction.
@@ -88,7 +93,7 @@ internal class HeldInput {
         guard !Task.isCancelled else {
           return
         }
-        self?.play { $0.softDrop() }
+        self?.drop()
       }
     }
   }
