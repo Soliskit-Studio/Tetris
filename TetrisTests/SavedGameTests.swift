@@ -156,4 +156,15 @@ internal struct SavedGameTests {
     }
     Self.expectRefused(manager)
   }
+
+  #if os(iOS)
+    /// Two scenes would be two games writing one saved game.
+    @Test
+    internal func theAppAllowsOnlyOneScene() throws {
+      let manifest: [String: Any] = try #require(
+        Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") as? [String: Any]
+      )
+      #expect(manifest["UIApplicationSupportsMultipleScenes"] as? Bool == false)
+    }
+  #endif
 }

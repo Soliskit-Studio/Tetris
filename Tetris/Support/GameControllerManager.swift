@@ -32,7 +32,7 @@ internal class GameControllerManager {
 
   internal var gameManager: GameManager? { held.game }
 
-  /// Tests pass their own held input, so its repeats happen when they say.
+  /// A caller that passes its own held input decides when repeats happen.
   internal init(rumble: ControllerRumble, notificationCenter: NotificationCenter, held: HeldInput) {
     self.rumble = rumble
     self.held = held
