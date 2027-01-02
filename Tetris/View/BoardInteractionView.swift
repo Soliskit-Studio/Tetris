@@ -122,7 +122,7 @@ internal struct BoardInteractionView: View {
     )
     let withinWobble: Bool = hypot(translation.width, translation.height) <= tapWobblePoints
     if event.phase == .active, !gestureEnded {
-      if !withinWobble, touchTracker.controls(currentTurn: gameManager.fallingPieceTurn) {
+      if touchTracker.drags(currentTurn: gameManager.fallingPieceTurn, withinWobble: withinWobble) {
         spoilLongPress()
         handleDragChange(translation)
       }
