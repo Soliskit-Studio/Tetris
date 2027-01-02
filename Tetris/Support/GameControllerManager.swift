@@ -102,6 +102,11 @@ internal class GameControllerManager {
     gameManager?.onPlayReset = nil
     held.game = game
     keyboard.game = game
+    let releaseKeys: (() -> Void)? = game.onLeavingPlay
+    game.onLeavingPlay = { [weak self] in
+      releaseKeys?()
+      self?.blockHeldControls()
+    }
     rumble.startOver()
     game.onMoment = { [weak self] moment in
       self?.rumble.feel(moment)
@@ -122,6 +127,12 @@ internal class GameControllerManager {
     held.game = nil
     keyboard.game = nil
     rumble.startOver()
+  }
+
+  /// Lets go of everything held. Each control has to be released before it plays again.
+  private func blockHeldControls() {
+    releaseHeldInput()
+    blockedPhysicalInputs = lastPhysicalInputs
   }
 
   private func releaseHeldInput() {
@@ -215,6 +226,11 @@ internal class GameControllerManager {
     let routed: ControllerInput = input.removingHeld(blocked, threshold: stickThreshold)
     let previous: ControllerInput = lastRoutedInputs.updateValue(routed, forKey: source) ?? .idle
     playButtons(routed.newPresses(since: previous), from: source)
+    // As with the keyboard, a direction held outside play does nothing until it is let go.
+    guard gameManager?.state == .playing else {
+      blockHeldControls()
+      return
+    }
     updateHeldAxes(routed, since: previous, from: source)
   }
 

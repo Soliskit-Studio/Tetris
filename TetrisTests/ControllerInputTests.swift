@@ -5,6 +5,7 @@
 //  Created by David Solis on 12/8/26.
 //
 
+import Foundation
 import Testing
 
 @testable import Tetris
@@ -18,6 +19,9 @@ internal struct ControllerInputTests {
     aPressed: true,
     xAxis: 0.2,
     yAxis: -0.7
+  )
+  private static let rightHeld: ControllerInput = ControllerInput(
+    menuPressed: false, bPressed: false, xPressed: false, aPressed: false, xAxis: 1, yAxis: 0
   )
 
   @Test
@@ -85,5 +89,49 @@ internal struct ControllerInputTests {
   internal func aCenteredStickLetsTheDPadSteer() {
     #expect(ControllerInput.dominant(0, 1) == 1)
     #expect(ControllerInput.dominant(0, 0) == 0)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  @MainActor
+  internal func aStickHeldThroughAPauseNeedsAReleaseAfterResume() async throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let clock: ControllerDisconnectTests.ManualInputClock =
+      ControllerDisconnectTests.ManualInputClock()
+    let controller: GameControllerManager = clock.controller(
+      rumble: ControllerRumble(), notificationCenter: NotificationCenter()
+    )
+    controller.attach(game)
+    controller.receiveControllerSnapshot(Self.rightHeld)
+    try await clock.settle { clock.pending == [.milliseconds(167)] }
+    game.handleAction(.pause)
+    try await clock.settle { clock.pending.isEmpty }
+    game.handleAction(.resume)
+    let column: Int = game.currentTetromino.position.column
+    controller.receiveControllerSnapshot(Self.rightHeld)
+    #expect(game.currentTetromino.position.column == column)
+    controller.receiveControllerSnapshot(.idle)
+    controller.receiveControllerSnapshot(Self.rightHeld)
+    #expect(game.currentTetromino.position.column == column + 1)
+    controller.receiveControllerSnapshot(.idle)
+    try await clock.settle { clock.pending.isEmpty }
+  }
+
+  @Test
+  @MainActor
+  internal func aStickPushedDuringAPauseDoesNothingAfterResume() throws {
+    let game: GameManager = try TestStore.makeManager()
+    game.handleAction(.newGame)
+    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    game.handleAction(.pause)
+    controller.receiveControllerSnapshot(Self.rightHeld)
+    game.handleAction(.resume)
+    let column: Int = game.currentTetromino.position.column
+    controller.receiveControllerSnapshot(Self.rightHeld)
+    #expect(game.currentTetromino.position.column == column)
+    controller.receiveControllerSnapshot(.idle)
+    controller.receiveControllerSnapshot(Self.rightHeld)
+    #expect(game.currentTetromino.position.column == column + 1)
+    controller.receiveControllerSnapshot(.idle)
   }
 }

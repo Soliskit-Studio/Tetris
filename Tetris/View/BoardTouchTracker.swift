@@ -50,11 +50,15 @@ internal struct BoardTouchTracker: Sendable {
   /// drop nor rotate.
   internal private(set) var spoiled: Bool = false
 
+  /// The touch has passed the tap wobble, so it is a drag until it lifts.
+  private var moved: Bool = false
+
   /// Starts tracking a touch on the current falling piece's turn.
   internal mutating func begin(turn: UInt64) {
     self.turn = turn
     dropped = false
     spoiled = false
+    moved = false
   }
 
   /// Marks the press as no longer able to drop or rotate. The touch keeps
@@ -69,10 +73,13 @@ internal struct BoardTouchTracker: Sendable {
     turn == currentTurn
   }
 
-  /// Whether a move drags the falling piece. A press has to pass the tap wobble
-  /// first; once it is spoiled, the drag can come back to where it started.
-  internal func drags(currentTurn: UInt64, withinWobble: Bool) -> Bool {
-    (spoiled || !withinWobble) && controls(currentTurn: currentTurn)
+  /// Notes a move and returns whether it drags the falling piece. A press has to pass the
+  /// tap wobble first, and from then on the drag can come back to where it started.
+  internal mutating func drags(currentTurn: UInt64, withinWobble: Bool) -> Bool {
+    if !withinWobble {
+      moved = true
+    }
+    return moved && controls(currentTurn: currentTurn)
   }
 
   /// Whether the held press should hard drop now: unspoiled, not yet dropped
@@ -103,6 +110,7 @@ internal struct BoardTouchTracker: Sendable {
     turn = nil
     dropped = false
     spoiled = false
+    moved = false
     return rotates
   }
 }

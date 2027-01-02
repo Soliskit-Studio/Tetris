@@ -49,11 +49,23 @@ internal struct BoardTouchTrackerTests {
   internal func aDragCanComeBackToWhereItStarted() {
     var tracker: BoardTouchTracker = BoardTouchTracker()
     tracker.begin(turn: turnA)
-    #expect(!tracker.drags(currentTurn: turnA, withinWobble: true))
-    #expect(tracker.drags(currentTurn: turnA, withinWobble: false))
+    let still: Bool = tracker.drags(currentTurn: turnA, withinWobble: true)
+    let out: Bool = tracker.drags(currentTurn: turnA, withinWobble: false)
+    let back: Bool = tracker.drags(currentTurn: turnA, withinWobble: true)
+    let nextPiece: Bool = tracker.drags(currentTurn: turnB, withinWobble: true)
+    #expect(!still)
+    #expect(out)
+    #expect(back)
+    #expect(!nextPiece)
+  }
+
+  @Test
+  internal func aSpoiledPressThatStaysStillDoesNotDrag() {
+    var tracker: BoardTouchTracker = BoardTouchTracker()
+    tracker.begin(turn: turnA)
     tracker.spoil()
-    #expect(tracker.drags(currentTurn: turnA, withinWobble: true))
-    #expect(!tracker.drags(currentTurn: turnB, withinWobble: true))
+    let still: Bool = tracker.drags(currentTurn: turnA, withinWobble: true)
+    #expect(!still)
   }
 
   @Test
