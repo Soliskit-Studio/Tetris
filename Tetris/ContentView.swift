@@ -59,6 +59,7 @@ internal struct ContentView: View {
       #endif
     }
     .onAppear {
+      OpenGames.shared.open(gameManager)
       #if !os(macOS)
         if scenePhase == .active {
           GameControllerManager.shared.attach(gameManager)
@@ -66,6 +67,7 @@ internal struct ContentView: View {
       #endif
     }
     .onDisappear {
+      OpenGames.shared.close(gameManager)
       GameControllerManager.shared.detach(gameManager)
     }
     .onChange(of: scenePhase) { _, newPhase in

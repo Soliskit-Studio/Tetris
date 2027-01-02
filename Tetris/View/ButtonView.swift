@@ -17,8 +17,6 @@ internal struct ButtonView: View {
     case resume
   }
 
-  @AppStorage("isSessionSaved")
-  private var isSessionSaved: Bool = false
   internal var gameManager: GameManager
   internal var focus: FocusState<Control?>.Binding?
 
@@ -31,7 +29,7 @@ internal struct ButtonView: View {
           }
           .buttonStyle(GameControlButtonStyle())
         }
-        if isSessionSaved {
+        if gameManager.isSessionSaved {
           trackFocus(.continueGame) {
             Button("Continue") {
               gameManager.handleAction(.continueGame)

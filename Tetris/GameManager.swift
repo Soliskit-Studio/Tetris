@@ -35,9 +35,10 @@ internal class GameManager {
     set { store.set(newValue, forKey: "highScore") }
   }
   internal var isSessionSaved: Bool {
-    get { store.bool(forKey: "isSessionSaved") }
-    set { store.set(newValue, forKey: "isSessionSaved") }
+    didSet { store.set(isSessionSaved, forKey: savedGameKey("isSessionSaved")) }
   }
+  /// Which saved game this one uses. Each open window has its own.
+  internal var savedGameNumber: Int = 1
   internal let rows: Int = 20
   internal let columns: Int = 10
   internal private(set) var gameLoopTask: Task<Void, Never>?
@@ -137,6 +138,7 @@ internal class GameManager {
   internal init(store: UserDefaults, lockDelaySleep: @escaping LockDelaySleep) {
     self.store = store
     self.lockDelaySleep = lockDelaySleep
+    isSessionSaved = store.bool(forKey: "isSessionSaved")
     var firstBag: TetrominoFactory.Bag = TetrominoFactory.Bag()
     currentTetromino = firstBag.draw()
     nextTetrominos = (0..<upcomingTetrominoCount).map { _ in firstBag.draw() }

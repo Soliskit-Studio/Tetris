@@ -27,7 +27,7 @@ extension GameManager {
   }
 
   internal func loadGameSession() {
-    guard isSessionSaved, let savedData = store.data(forKey: "savedGameSession"),
+    guard isSessionSaved, let savedData = store.data(forKey: savedGameKey("savedGameSession")),
       let session = try? JSONDecoder().decode(GameSession.self, from: savedData),
       isPlayable(session)
     else {
@@ -58,11 +58,23 @@ extension GameManager {
       canHoldTetromino: canHoldTetromino
     )
     if let encodedData = try? JSONEncoder().encode(gameSession) {
-      store.set(encodedData, forKey: "savedGameSession")
+      store.set(encodedData, forKey: savedGameKey("savedGameSession"))
       isSessionSaved = true
     } else {
       isSessionSaved = false
     }
+  }
+
+  /// Saves to and continues the saved game with this number from now on.
+  internal func useSavedGame(_ number: Int) {
+    savedGameNumber = number
+    isSessionSaved = store.bool(forKey: savedGameKey("isSessionSaved"))
+  }
+
+  /// The first saved game keeps the plain name, so games saved before windows had their own
+  /// still continue.
+  internal func savedGameKey(_ name: String) -> String {
+    savedGameNumber == 1 ? name : "\(name)\(savedGameNumber)"
   }
 
   /// Whether a saved session can be played as it is: a full-size board, the usual number of

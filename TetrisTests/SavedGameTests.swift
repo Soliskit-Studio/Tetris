@@ -156,4 +156,55 @@ internal struct SavedGameTests {
     }
     Self.expectRefused(manager)
   }
+
+  @Test
+  internal func eachWindowKeepsItsOwnSavedGame() throws {
+    let store: UserDefaults = try TestStore.makeStore()
+    let games: [GameManager] = [GameManager(store: store), GameManager(store: store)]
+    var windows: OpenGames = OpenGames()
+    for game in games {
+      windows.open(game)
+    }
+    games[0].handleAction(.newGame)
+    games[0].score = 400
+    games[0].handleAction(.pause)
+    windows.open(games[0])
+    games[1].handleAction(.newGame)
+    #expect(games[0].isSessionSaved)
+    #expect(!games[1].isSessionSaved)
+    games[1].score = 800
+    games[1].handleAction(.pause)
+
+    // The next launch finds both games, in the order the windows open.
+    let restored: [GameManager] = [GameManager(store: store), GameManager(store: store)]
+    var nextWindows: OpenGames = OpenGames()
+    for game in restored {
+      nextWindows.open(game)
+      game.handleAction(.continueGame)
+    }
+    #expect(restored.map(\.score) == [400, 800])
+    let extra: GameManager = GameManager(store: store)
+    nextWindows.open(extra)
+    #expect(!extra.isSessionSaved)
+  }
+
+  @Test
+  internal func aNewWindowFindsTheGameOfAClosedOne() throws {
+    let store: UserDefaults = try TestStore.makeStore()
+    let games: [GameManager] = [GameManager(store: store), GameManager(store: store)]
+    var windows: OpenGames = OpenGames()
+    for game in games {
+      windows.open(game)
+    }
+    games[0].handleAction(.newGame)
+    games[0].score = 400
+    windows.close(games[0])
+    #expect(games[0].state == .paused)
+
+    let next: GameManager = GameManager(store: store)
+    windows.open(next)
+    next.handleAction(.continueGame)
+    #expect(next.score == 400)
+    #expect(!games[1].isSessionSaved)
+  }
 }

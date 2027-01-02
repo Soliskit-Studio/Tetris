@@ -74,6 +74,7 @@
       try #require(firstWindow.isVisible && secondWindow.isVisible)
       try await checkHeldHandoff(first, second, secondWindow, controller: controller)
       try await checkMenuHandoff(first, second, firstWindow, controller: controller)
+      #expect(first.savedGameNumber != second.savedGameNumber)
 
       try await focus(nonGameWindow, for: nil, controller: controller)
       controller.receiveControllerSnapshot(Self.menu)
