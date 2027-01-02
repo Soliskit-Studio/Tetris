@@ -21,6 +21,7 @@
       override internal init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         observeFocusChanges()
+        observeClosing()
       }
 
       @available(*, unavailable)
@@ -88,6 +89,23 @@
             object: NSApplication.shared
           )
         }
+      }
+
+      /// Closing the window or quitting pauses, which saves. SwiftUI need not tear the view down.
+      private func observeClosing() {
+        let center: NotificationCenter = .default
+        center.addObserver(
+          self,
+          selector: #selector(windowClosing(_:)),
+          name: NSWindow.willCloseNotification,
+          object: nil
+        )
+        center.addObserver(
+          self,
+          selector: #selector(applicationTerminating(_:)),
+          name: NSApplication.willTerminateNotification,
+          object: NSApplication.shared
+        )
       }
 
       /// Keep the Mac quiet only for keys the game is using.
@@ -160,6 +178,19 @@
       @objc
       private func applicationFocusChanged(_: Notification) {
         refreshFocus()
+      }
+
+      @objc
+      private func windowClosing(_ event: Notification) {
+        guard let eventWindow: NSWindow = event.object as? NSWindow, eventWindow === window else {
+          return
+        }
+        game?.pauseForBackground()
+      }
+
+      @objc
+      private func applicationTerminating(_: Notification) {
+        game?.pauseForBackground()
       }
 
       private func refreshFocus() {

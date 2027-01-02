@@ -10,8 +10,8 @@
 private let stickThreshold: Float = 0.5
 
 /// Routes game controller and keyboard input to one game. The app has one manager,
-/// so every controller and the keyboard keep a single input handler however many
-/// games or windows exist; the game in the active window receives the input.
+/// so every controller and the keyboard keep a single input handler; the game in the
+/// app's window receives the input while that window is active.
 @MainActor
 internal class GameControllerManager {
   internal static let shared: GameControllerManager = GameControllerManager()

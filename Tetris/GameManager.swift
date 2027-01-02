@@ -48,7 +48,7 @@ internal class GameManager {
   private let maxLockDelayResets: Int = 15
   private let lockDelayInterval: TimeInterval = 0.5
   private let lockDelaySleep: LockDelaySleep
-  /// Each game draws from its own bag, so games in other windows don't take its pieces.
+  /// Each game draws from its own bag, so no other game takes its pieces.
   internal var bag: TetrominoFactory.Bag = TetrominoFactory.Bag()
   /// A held piece keeps its ID, but each turn as the falling piece is new.
   internal private(set) var fallingPieceTurn: UInt64 = 0

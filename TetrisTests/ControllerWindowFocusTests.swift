@@ -14,7 +14,7 @@
 
   @testable import Tetris
 
-  @Suite("Controller Window Focus")
+  @Suite("Controller Window Focus", .serialized)
   @MainActor
   internal struct ControllerWindowFocusTests {
     private static let menu: ControllerInput = ControllerInput(
@@ -89,6 +89,37 @@
       controller.receiveControllerSnapshot(Self.menu)
       #expect(second.state == .playing)
       #expect(first.state == .paused)
+    }
+
+    @Test
+    internal func closingAWindowPausesAndSavesItsGame() async throws {
+      let game: GameManager = try TestStore.makeManager()
+      game.handleAction(.newGame)
+      let window: NSWindow = makeWindow(for: game, origin: Self.unfocusedOrigin)
+      defer {
+        window.close()
+        game.stopGameLoop()
+      }
+      window.orderFront(nil)
+      let content: NSView = try #require(window.contentView)
+      let clock: ContinuousClock = ContinuousClock()
+      let deadline: ContinuousClock.Instant = clock.now + Self.focusTimeout
+      while clock.now < deadline, !hasFocusObserver(content) {
+        try await Task.sleep(for: Self.focusPollInterval)
+      }
+      try #require(hasFocusObserver(content), "The window never built its focus observer.")
+      try #require(game.state == .playing)
+      try #require(!game.isSessionSaved)
+
+      window.close()
+
+      #expect(game.state == .paused)
+      #expect(game.isSessionSaved)
+      #expect(game.store.data(forKey: "savedGameSession") != nil)
+    }
+
+    private func hasFocusObserver(_ view: NSView) -> Bool {
+      view is ControllerWindowFocus.ObserverView || view.subviews.contains { hasFocusObserver($0) }
     }
 
     private func makeWindow(for game: GameManager?, origin: CGPoint) -> NSWindow {
