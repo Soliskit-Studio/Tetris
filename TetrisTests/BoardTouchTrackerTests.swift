@@ -46,6 +46,17 @@ internal struct BoardTouchTrackerTests {
   }
 
   @Test
+  internal func aDragCanComeBackToWhereItStarted() {
+    var tracker: BoardTouchTracker = BoardTouchTracker()
+    tracker.begin(turn: turnA)
+    #expect(!tracker.drags(currentTurn: turnA, withinWobble: true))
+    #expect(tracker.drags(currentTurn: turnA, withinWobble: false))
+    tracker.spoil()
+    #expect(tracker.drags(currentTurn: turnA, withinWobble: true))
+    #expect(!tracker.drags(currentTurn: turnB, withinWobble: true))
+  }
+
+  @Test
   internal func aNewPieceStopsTheDrag() {
     var tracker: BoardTouchTracker = BoardTouchTracker()
     tracker.begin(turn: turnA)

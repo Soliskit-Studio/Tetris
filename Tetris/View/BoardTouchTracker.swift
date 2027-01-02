@@ -69,6 +69,12 @@ internal struct BoardTouchTracker: Sendable {
     turn == currentTurn
   }
 
+  /// Whether a move drags the falling piece. A press has to pass the tap wobble
+  /// first; once it is spoiled, the drag can come back to where it started.
+  internal func drags(currentTurn: UInt64, withinWobble: Bool) -> Bool {
+    (spoiled || !withinWobble) && controls(currentTurn: currentTurn)
+  }
+
   /// Whether the held press should hard drop now: unspoiled, not yet dropped
   /// and the piece it started on is still the falling one.
   internal func shouldDrop(currentTurn: UInt64) -> Bool {
