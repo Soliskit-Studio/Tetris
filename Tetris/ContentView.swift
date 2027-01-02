@@ -66,6 +66,8 @@ internal struct ContentView: View {
       #endif
     }
     .onDisappear {
+      // Closing the Mac window quits the app, so pause, which saves the game.
+      gameManager.pauseForBackground()
       GameControllerManager.shared.detach(gameManager)
     }
     .onChange(of: scenePhase) { _, newPhase in
