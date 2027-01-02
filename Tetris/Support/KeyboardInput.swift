@@ -35,7 +35,7 @@ internal class KeyboardInput {
     .leftAlt, .leftControl, .leftGUI, .rightAlt, .rightControl, .rightGUI,
   ]
 
-  private let held: HeldInput = HeldInput()
+  private let held: HeldInput
   private var heldShortcutKeys: Set<GCKeyCode> = []
   /// The held move keys, oldest first. The newest one moves the piece.
   private var heldDirectionKeys: [GCKeyCode] = []
@@ -60,8 +60,14 @@ internal class KeyboardInput {
     }
   }
 
-  internal init() {
+  /// Tests pass their own held input, so its repeats happen when they say.
+  internal init(held: HeldInput) {
+    self.held = held
     setupKeyboard()
+  }
+
+  internal convenience init() {
+    self.init(held: HeldInput())
   }
 
   /// Whether the game handles this key in its current state.
