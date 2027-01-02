@@ -12,8 +12,6 @@ import Testing
 
 /// Time for a new controller manager to start listening for controllers.
 private let listenerStartMilliseconds: Int = 50
-/// Long enough for auto-repeat to have moved a held piece several columns.
-private let autoRepeatWaitMilliseconds: Int = 400
 
 @Suite("Controller Manager")
 @MainActor
@@ -64,18 +62,23 @@ internal struct ControllerManagerTests {
     #expect(second.currentTetromino.position.column == secondColumn + 1)
   }
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func attachingAnotherGameReleasesHeldInput() async throws {
     let first: GameManager = try TestStore.makeManager()
     let second: GameManager = try TestStore.makeManager()
     first.handleAction(.newGame)
     second.handleAction(.newGame)
-    let controller: GameControllerManager = GameControllerManager(gameManager: first)
+    let clock: ManualInputClock = ManualInputClock()
+    let controller: GameControllerManager = clock.controller(
+      rumble: ControllerRumble(), notificationCenter: NotificationCenter()
+    )
+    controller.attach(first)
     controller.receiveControllerSnapshot(Self.rightHeld)
+    try await clock.settle { clock.pending == [.milliseconds(167)] }
     let firstColumn: Int = first.currentTetromino.position.column
     let secondColumn: Int = second.currentTetromino.position.column
     controller.attach(second)
-    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
+    try await clock.settle { clock.pending.isEmpty }
     #expect(first.currentTetromino.position.column == firstColumn)
     #expect(second.currentTetromino.position.column == secondColumn)
   }
@@ -166,11 +169,15 @@ internal struct ControllerManagerTests {
     #expect(rumble.sources == [first, second])
   }
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func aHeldAxisSurvivesAnotherControllersIdlePressAndDisconnect() async throws {
     let game: GameManager = try TestStore.makeManager()
     game.handleAction(.newGame)
-    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    let clock: ManualInputClock = ManualInputClock()
+    let controller: GameControllerManager = clock.controller(
+      rumble: ControllerRumble(), notificationCenter: NotificationCenter()
+    )
+    controller.attach(game)
     let first: ObjectIdentifier = ObjectIdentifier(game)
     let second: ObjectIdentifier = ObjectIdentifier(controller)
     controller.receiveControllerSnapshot(Self.rightHeld, from: first)
@@ -178,27 +185,39 @@ internal struct ControllerManagerTests {
     controller.receiveControllerSnapshot(Self.rotatePressed, from: second)
     controller.controllerDisconnected(second)
     let column: Int = game.currentTetromino.position.column
-    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
-    #expect(game.currentTetromino.position.column > column)
+    try await clock.settle { clock.pending == [.milliseconds(167)] }
+    try await clock.tick()
+    #expect(game.currentTetromino.position.column == column + 1)
+    #expect(clock.pending == [.milliseconds(33)])
   }
 
-  @Test
+  @Test(.timeLimit(.minutes(1)))
   internal func twoControllersCanHoldDifferentAxesWithoutStoppingEachOther() async throws {
     let game: GameManager = try TestStore.makeManager()
     game.handleAction(.newGame)
-    let controller: GameControllerManager = GameControllerManager(gameManager: game)
+    let clock: ManualInputClock = ManualInputClock()
+    let controller: GameControllerManager = clock.controller(
+      rumble: ControllerRumble(), notificationCenter: NotificationCenter()
+    )
+    controller.attach(game)
     let first: ObjectIdentifier = ObjectIdentifier(game)
     let second: ObjectIdentifier = ObjectIdentifier(controller)
     controller.receiveControllerSnapshot(Self.rightHeld, from: first)
     controller.receiveControllerSnapshot(Self.downHeld, from: second)
     let position: Position = game.currentTetromino.position
-    try await Task.sleep(for: .milliseconds(autoRepeatWaitMilliseconds))
+    try await clock.settle { clock.pending == [.milliseconds(50), .milliseconds(167)] }
+    // Sampled as the drop waits again, before gravity's own timer can run.
+    var droppedFast: Bool = false
+    clock.onWait = { droppedFast = droppedFast || game.hasFastGravityTick }
+    try await clock.tick()
     #expect(game.currentTetromino.position.column > position.column)
-    #expect(game.hasFastGravityTick)
+    #expect(droppedFast)
+    game.softDrop()
     controller.receiveControllerSnapshot(.idle, from: first)
     #expect(game.hasFastGravityTick)
     controller.controllerDisconnected(second)
     #expect(!game.hasFastGravityTick)
+    try await clock.settle { clock.pending.isEmpty }
   }
 
   @Test(arguments: [true, false])

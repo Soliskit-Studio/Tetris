@@ -17,7 +17,7 @@ internal class GameControllerManager {
   internal static let shared: GameControllerManager = GameControllerManager()
 
   internal let keyboard: KeyboardInput = KeyboardInput()
-  private let held: HeldInput = HeldInput()
+  private let held: HeldInput
   private let rumble: ControllerRumble
 
   private var lastPhysicalInputs: [ObjectIdentifier?: ControllerInput] = [:]
@@ -32,8 +32,10 @@ internal class GameControllerManager {
 
   internal var gameManager: GameManager? { held.game }
 
-  internal init(rumble: ControllerRumble, notificationCenter: NotificationCenter) {
+  /// Tests pass their own held input, so its repeats happen when they say.
+  internal init(rumble: ControllerRumble, notificationCenter: NotificationCenter, held: HeldInput) {
     self.rumble = rumble
+    self.held = held
     held.onMove = { [weak self] game in
       if let self, let owner = moveSources.last {
         rumble.noteUse(from: owner, in: game)
@@ -45,6 +47,10 @@ internal class GameControllerManager {
       }
     }
     setupControllers(in: notificationCenter)
+  }
+
+  internal convenience init(rumble: ControllerRumble, notificationCenter: NotificationCenter) {
+    self.init(rumble: rumble, notificationCenter: notificationCenter, held: HeldInput())
   }
 
   internal convenience init(rumble: ControllerRumble) {
